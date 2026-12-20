@@ -34,7 +34,7 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
 <!-- ホーム -->
 <style>
 .hero{background:var(--red);color:#fff;margin:-16px -16px 0;padding:22px 20px 60px;position:relative;overflow:hidden}
-.hero h1{margin:0;font:800 clamp(36px,10vw,52px)/1.05 "M PLUS Rounded 1c",sans-serif;position:relative}
+.hero h1{margin:44px 0 0;font:800 clamp(36px,10vw,52px)/1.05 "M PLUS Rounded 1c",sans-serif;position:relative}
 .hero p{margin:8px 0 0;position:relative}
 .sunc{position:absolute;right:-40px;top:-30px;width:180px;height:180px;border-radius:50%;background:var(--sun)}
 .lang{position:absolute;right:14px;top:14px;z-index:2;background:#fff;color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;font-weight:800;font-size:15px}
@@ -49,7 +49,7 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
 .joinrow input{font-size:24px;letter-spacing:.2em}
 </style>
 <section class="scr" id="s-home">
-  <div class="hero"><div class="sunc"></div><button class="lang" id="langBtn">日本語</button><h1>にほんご<br>クイズ</h1><p data-i="tag"></p></div>
+  <div class="hero"><div class="sunc"></div><button class="mbtn" id="mBtn" aria-label="music">🔊</button><button class="lang" id="langBtn">日本語</button><h1>にほんご<br>クイズ</h1><p data-i="tag"></p></div>
   <div class="card">
     <input id="name" maxlength="16" data-ph="namePh" autocomplete="off">
     <div class="lbl" data-i="pickChar"></div>
@@ -86,7 +86,7 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
 .wait{text-align:center;opacity:.8;margin:14px 0}
 </style>
 <section class="scr hide" id="s-lobby">
-  <div class="top"><button class="btn gray sm" id="leave1">←</button><div class="grow" data-i="room"></div><button class="btn gray sm" id="share" data-i="share"></button></div>
+  <div class="top"><button class="btn gray sm" id="leave1">←</button><div class="grow" data-i="room"></div><button class="btn gray sm" id="mBtn2" aria-label="music">🔊</button><button class="btn gray sm" id="share" data-i="share"></button></div>
   <div class="lbl" style="margin-top:12px" data-i="tellCode"></div>
   <div class="code" id="lcode"></div>
   <div class="lbl"><span id="lcount"></span></div>
@@ -137,7 +137,18 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
 
 <!-- ルーム：答え合わせ＋途中順位 -->
 <style>
-.band{margin:-16px -16px 14px;padding:22px 16px;color:#fff;text-align:center}
+.band{margin:-16px -16px 12px;padding:16px 16px 14px;color:#fff;text-align:center}
+.chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;height:150px;margin:4px 0 8px}
+.chart .cb{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.chart .bar{border-radius:8px 8px 0 0;height:4px;transition:height .7s cubic-bezier(.2,1.4,.4,1)}
+.chart .lab{display:flex;align-items:center;justify-content:center;gap:4px;color:#fff;font-weight:800;font-size:16px;border-radius:0 0 8px 8px;padding:3px 0}
+.chart .lab svg{width:14px;height:14px;fill:#fff}
+.chart .cb.no{opacity:.35}
+.opts2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.opts2 div{display:flex;align-items:center;gap:6px;color:#fff;border-radius:10px;padding:8px 10px;font-weight:700;font-size:15px;line-height:1.25;min-height:44px}
+.opts2 div span{flex:1;overflow-wrap:anywhere}.opts2 div.no{opacity:.35}.opts2 b{font-size:20px}
+.opts2 svg{flex:none;width:16px;height:16px;fill:#fff}
+.mbtn{position:absolute;left:14px;top:14px;z-index:2;background:#fff;color:var(--ink);border-radius:999px;width:44px;height:40px;font-size:18px}
 .band.good{background:#1f9e5a}.band.bad{background:#c42836}
 .band h2{margin:0;font-size:30px;line-height:1.2}.band .me{font-size:54px;line-height:1}
 .rank{list-style:none;padding:0;margin:0;display:grid;gap:8px}
@@ -148,6 +159,8 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
 </style>
 <section class="scr hide" id="s-rev">
   <div class="band" id="rband"><div class="me" id="rav"></div><h2 id="rh"></h2><div id="rplus"></div><div id="rinfo" style="margin-top:6px"></div></div>
+  <div class="chart" id="rchart"></div>
+  <div class="opts2" id="ropts"></div>
   <div class="lbl" style="margin-bottom:8px">🏆 TOP 5</div>
   <ol class="rank" id="rtop"></ol>
   <div class="mini" id="rnext"></div>
@@ -259,7 +272,7 @@ function applyLang() {
 $("langBtn").onclick = () => { lang = lang === "km" ? "ja" : "km"; store.set("nq-lang", lang); applyLang(); };
 
 const SCR = ["s-home","s-lv","s-lobby","s-q","s-rev","s-end"];
-function show(id, rd = () => {}) { SCR.forEach(s => $(s).classList.toggle("hide", s !== id)); $("fb").className = ""; redraw = rd; rd(); scrollTo(0, 0); }
+function show(id, rd = () => {}) { SCR.forEach(s => $(s).classList.toggle("hide", s !== id)); const tr = { "s-home": "lobby", "s-lv": "lobby", "s-lobby": "lobby", "s-q": "question" }[id]; if (tr) playBGM(tr); else if (id === "s-rev") stopBGM(.3); $("fb").className = ""; redraw = rd; rd(); scrollTo(0, 0); }
 function toast(msg, ms = 1800) { const e = $("toast"); e.textContent = msg; e.classList.remove("hide"); clearTimeout(toast.h); if (ms) toast.h = setTimeout(() => e.classList.add("hide"), ms); }
 const hideToast = () => $("toast").classList.add("hide");
 
@@ -279,6 +292,34 @@ const findVoice = () => { try { jaVoice = speechSynthesis.getVoices().find(v => 
 try { findVoice(); speechSynthesis.onvoiceschanged = findVoice; } catch (e) {}
 const speak = s => { try { if (!jaVoice || !s) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); u.lang = "ja-JP"; u.voice = jaVoice; u.rate = .85; speechSynthesis.speak(u); } catch (e) {} };
 let ac;
+/* ===== BGM（オリジナル曲。ループは継ぎ目なしで再生） ===== */
+const BGM = { lobby: [35.5555556, .15], question: [13.7142857, .15], result: [15.4838776, .15] };
+const bufs = {}; let cur = null, curName = null, want = null, mgain = null;
+let musicOn = store.get("nq-music") !== "0";
+const getAC = () => (ac = ac || new (window.AudioContext || window.webkitAudioContext)());
+async function loadBGM(n) { if (!bufs[n]) bufs[n] = fetch("bgm/" + n + ".mp3").then(r => r.arrayBuffer()).then(b => getAC().decodeAudioData(b)); return bufs[n]; }
+function stopBGM(fade = .5) { want = null; if (!cur) return; const { src, g } = cur; cur = null; curName = null; try { const n = ac.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(0, n + fade); src.stop(n + fade + .05); } catch (e) {} }
+async function playBGM(name) {
+  want = name;
+  if (!musicOn || curName === name) return;
+  try {
+    const c = getAC(); if (c.state !== "running") return;   // 最初のタップ前は鳴らせない
+    const buf = await loadBGM(name); if (want !== name || curName === name) return;
+    stopBGM(.4); want = name;
+    if (!mgain) { mgain = c.createGain(); mgain.gain.value = .38; mgain.connect(c.destination); }
+    const [len, st] = BGM[name], src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buf; src.loop = true; src.loopStart = st; src.loopEnd = st + len;
+    g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + .4);
+    src.connect(g).connect(mgain); src.start(0, st);
+    cur = { src, g }; curName = name;
+  } catch (e) {}
+}
+const unlock = () => { try { getAC().resume().then(() => { if (want) { const w = want; curName = null; playBGM(w); } }); } catch (e) {} };
+addEventListener("pointerdown", unlock, true); addEventListener("keydown", unlock, true);
+function drawMBtn() { for (const id of ["mBtn", "mBtn2"]) { const b = $(id); if (b) b.textContent = musicOn ? "🔊" : "🔇"; } }
+function toggleMusic() { musicOn = !musicOn; store.set("nq-music", musicOn ? "1" : "0"); drawMBtn(); if (musicOn) { const w = want; curName = null; if (w) playBGM(w); } else { const w = want; stopBGM(.3); want = w; } }
+$("mBtn").onclick = toggleMusic; $("mBtn2").onclick = toggleMusic; drawMBtn();
+
 const beep = ok => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); (ok ? [660, 880] : [300, 220]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + i * .12; o.type = ok ? "triangle" : "sawtooth"; o.frequency.value = f; g.gain.setValueAtTime(.12, s); g.gain.exponentialRampToValueAtTime(.001, s + .2); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + .22); }); } catch (e) {} };
 
 /* ===== 問題の表示（一人用・ルーム共通） ===== */
@@ -332,7 +373,7 @@ function soloAnswer(i) {
   const it = S.qs[S.i], ok = i === it.a; let gain = 0;
   if (ok) { S.streak++; S.right++; gain = points((performance.now() - S.t0) / 1000, S.streak); S.score += gain; } else { S.streak = 0; S.miss.push(it); }
   S.best = Math.max(S.best, S.streak);
-  markOpts(it.a, i); beep(ok);
+  markOpts(it.a, i); beep(ok); stopBGM(.3);
   $("fb").className = "on " + (ok ? "good" : "bad");
   $("fbh").textContent = ok ? t("correct") : i < 0 ? t("timeup") : t("wrong");
   $("fbplus").innerHTML = ok ? `<span class="plus">+${gain}</span>` : "";
@@ -343,6 +384,7 @@ function soloEnd() {
   const n = S.qs.length, pct = S.right / n, key = "nq-best-" + S.lv, prev = +store.get(key) || 0, isNew = S.score > prev;
   if (isNew) store.set(key, String(S.score));
   $("s-end").classList.remove("dark");
+  setTimeout(() => playBGM("result"), 400);
   if (pct >= .6) setTimeout(() => confetti(pct >= .9 ? 160 : 70), 300);
   show("s-end", () => {
     $("eh").textContent = pct >= .9 ? t("resA") : pct >= .6 ? t("resB") : t("resC");
@@ -444,6 +486,10 @@ function roomRev(m) {
     $("rh").textContent = m.ok ? t("correct") : m.answered ? t("wrong") : t("timeup");
     $("rplus").innerHTML = m.ok ? `<span class="plus">+${m.gain}</span>${m.streak >= 2 ? `<div>${t("streak", { n: num(m.streak) })}</div>` : ""}` : `<div>${t("answer")} <b class="jp" style="font-size:22px">${esc(R.q ? R.q.q.o[m.a] : "")}</b></div>`;
     $("rinfo").textContent = `${t("rank", { r: num(m.rank), t: num(m.total) })} · ${m.score.toLocaleString()} ${t("pts")}`;
+    const max = Math.max(1, ...m.counts), q = R.q && R.q.qi === m.qi ? R.q.q : null;
+    $("rchart").innerHTML = m.counts.map((c, i) => `<div class="cb${i === m.a ? "" : " no"}"><div style="text-align:center;font-weight:800;font-size:20px">${c}</div><div class="bar" data-h="${Math.round(6 + c / max * 84)}" style="background:var(--c${i + 1})"></div><div class="lab" style="background:var(--c${i + 1})">${SHAPES[i]}${i === m.a ? " ✓" : ""}</div></div>`).join("");
+    requestAnimationFrame(() => requestAnimationFrame(() => $("rchart").querySelectorAll(".bar").forEach(b => b.style.height = b.dataset.h + "px")));
+    $("ropts").innerHTML = q ? q.o.map((o, i) => `<div class="${i === m.a ? "" : "no"}" style="background:var(--c${i + 1})">${SHAPES[i]}<span class="jp">${esc(o)}</span><b>${i === m.a ? "✓" : "✕"}</b></div>`).join("") : "";
     $("rtop").innerHTML = m.top5.map((p, i) => `<li class="${p.id === R.me ? "you" : ""}"><span>${["🥇","🥈","🥉"][i] || num(i + 1)} ${esc(p.av)} ${esc(p.name)}</span><span>${p.score.toLocaleString()}</span></li>`).join("");
     $("rnext").textContent = m.last ? t("lastSoon") : t("nextSoon");
   });
@@ -489,7 +535,7 @@ function countUp(el, to, ms) {
 
 async function roomEnd(m) {
   clearInterval(tick);
-  const run = ++endRun; fast = false;
+  const run = ++endRun; fast = false; stopBGM(.4);
   const top = m.top5, isOwner = () => R && R.lobby && R.lobby.owner === R.me;
   const order = [1, 0, 2], H = [220, 165, 120];
   $("s-end").classList.add("dark");
@@ -513,7 +559,7 @@ async function roomEnd(m) {
     const col = $("col" + i); col.classList.add("on"); col.querySelector(".bar").style.height = H[i] + "px";
     countUp($("sc" + i), top[i].score, 900);
     if (i === 0) {
-      say("winner"); fanfare(); confetti(260);
+      say("winner"); fanfare(); confetti(260); setTimeout(() => { if (alive()) playBGM("result"); }, fast ? 0 : 1600);
       if (!RM && !fast) { const f = document.createElement("div"); f.className = "flash"; document.body.appendChild(f); setTimeout(() => f.remove(), 800); $("s-end").classList.add("shake"); setTimeout(() => $("s-end").classList.remove("shake"), 600); }
       setTimeout(() => confetti(160), fast ? 0 : 700);
     } else ding(i === 1);
