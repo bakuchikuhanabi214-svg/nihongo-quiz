@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>にほんごクイズ</title>
+<meta name="description" content="にほんごクイズ — ひらがな・あいさつ・JLPT N5 をクイズで覚える。一人でも、友だちと最大30人のルーム対戦でも遊べる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#1b1622;--soft:#f6f1f3;--line:#e8dfe3;--red:#e23c4a;--sun:#ffc93c;--c1:#e23c4a;--c2:#2f6fe0;--c3:#e6a400;--c4:#1f9e5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Kantumruy Pro","M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;min-height:100dvh}
+.jp{font-family:"M PLUS Rounded 1c","Kantumruy Pro",sans-serif}.kana{font-family:"Klee One","M PLUS Rounded 1c",serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.hide{display:none!important}
+.scr{min-height:100dvh;max-width:760px;margin:0 auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.btn{display:grid;place-items:center;width:100%;min-height:56px;border-radius:16px;font-weight:800;font-size:19px;background:var(--red);color:#fff;box-shadow:0 5px 0 #a8202c;text-align:center;padding:6px 12px}
+.btn.gray{background:var(--soft);color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.btn.blue{background:var(--c2);box-shadow:0 5px 0 #1d4ea8}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.sm{width:auto;min-height:44px;font-size:16px;padding:0 16px}
+input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px;padding:0 16px;font-size:22px;font-weight:800;text-align:center;background:var(--bg)}
+.err{color:#c42836;font-weight:700;min-height:26px;text-align:center}
+.top{display:flex;align-items:center;gap:10px;font-weight:700}.grow{flex:1}
+.pill{background:var(--ink);color:#fff;border-radius:999px;padding:4px 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ホーム -->
+<style>
+.hero{background:var(--red);color:#fff;margin:-16px -16px 0;padding:22px 20px 60px;position:relative;overflow:hidden}
+.hero h1{margin:0;font:800 clamp(36px,10vw,52px)/1.05 "M PLUS Rounded 1c",sans-serif;position:relative}
+.hero p{margin:8px 0 0;position:relative}
+.sunc{position:absolute;right:-40px;top:-30px;width:180px;height:180px;border-radius:50%;background:var(--sun)}
+.lang{position:absolute;right:14px;top:14px;z-index:2;background:#fff;color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;font-weight:800;font-size:15px}
+.card{background:var(--bg);border:2px solid var(--line);border-radius:22px;padding:16px;display:grid;gap:12px;box-shadow:0 6px 0 var(--line);margin-top:-36px;position:relative}
+.lbl{font-weight:700;text-align:center;font-size:15px}
+.avs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.avs button{aspect-ratio:1;border-radius:12px;background:var(--soft);font-size:clamp(22px,6vw,30px);line-height:1;border:3px solid transparent}
+.avs button.on{border-color:var(--red);background:#ffe3e6}
+@media(max-width:440px){.avs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.modes{display:grid;gap:14px;margin-top:20px}
+.joinrow{display:grid;grid-template-columns:1fr auto;gap:8px}
+.joinrow input{font-size:24px;letter-spacing:.2em}
+</style>
+<section class="scr" id="s-home">
+  <div class="hero"><div class="sunc"></div><button class="lang" id="langBtn">日本語</button><h1>にほんご<br>クイズ</h1><p data-i="tag"></p></div>
+  <div class="card">
+    <input id="name" maxlength="16" data-ph="namePh" autocomplete="off">
+    <div class="lbl" data-i="pickChar"></div>
+    <div class="avs" id="avs"></div>
+  </div>
+  <div class="modes">
+    <button class="btn" id="goSolo" data-i="solo"></button>
+    <button class="btn blue" id="goCreate" data-i="create"></button>
+    <div class="joinrow"><input id="code" inputmode="numeric" maxlength="5" data-ph="codePh" autocomplete="off"><button class="btn gray sm" id="goJoin" data-i="join"></button></div>
+    <div class="err" id="herr"></div>
+  </div>
+</section>
+
+<!-- レベル選択（一人用） -->
+<style>
+.lvs{display:grid;gap:12px;margin-top:16px}
+.lv{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:12px;text-align:start;background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 5px 0 var(--line)}
+.lv.on{border-color:var(--red);box-shadow:0 5px 0 #f3b6bc}
+.lv .ic{width:64px;height:64px;border-radius:14px;display:grid;place-items:center;color:#fff;font:600 32px/1 "Klee One",serif}
+.lv b{display:block;line-height:1.3;font-size:18px}.lv small{display:block;opacity:.75;line-height:1.35}
+.lv .best{font-size:13px;opacity:.8;text-align:end;line-height:1.3}.lv .best strong{display:block;font-size:17px}
+</style>
+<section class="scr hide" id="s-lv">
+  <div class="top"><button class="btn gray sm" data-home>←</button><div class="grow" data-i="chooseLv"></div></div>
+  <div class="lvs" id="lvs"></div>
+</section>
+
+<!-- ロビー -->
+<style>
+.code{font:800 clamp(56px,18vw,96px)/1 "M PLUS Rounded 1c",sans-serif;letter-spacing:.12em;text-align:center;margin:6px 0}
+.ppl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ppl span{background:var(--soft);border-radius:999px;padding:6px 14px;font-weight:700}
+.ppl span.me{background:#ffe3e6}
+.wait{text-align:center;opacity:.8;margin:14px 0}
+</style>
+<section class="scr hide" id="s-lobby">
+  <div class="top"><button class="btn gray sm" id="leave1">←</button><div class="grow" data-i="room"></div><button class="btn gray sm" id="share" data-i="share"></button></div>
+  <div class="lbl" style="margin-top:12px" data-i="tellCode"></div>
+  <div class="code" id="lcode"></div>
+  <div class="lbl"><span id="lcount"></span></div>
+  <div class="ppl" id="lppl" style="margin:10px 0 6px"></div>
+  <div id="ownerBox" class="hide">
+    <div class="lbl" style="margin-top:10px" data-i="chooseLv"></div>
+    <div class="lvs" id="llvs"></div>
+    <button class="btn" id="lstart" style="margin-top:16px" data-i="start"></button>
+  </div>
+  <div id="guestBox" class="hide"><div class="wait" id="lvShow"></div><div class="wait" data-i="waitOwner"></div></div>
+</section>
+
+<!-- 問題 -->
+<style>
+.timer{height:10px;border-radius:9px;background:var(--soft);margin:10px 0 4px;overflow:hidden}.timer i{display:block;height:100%;width:100%;background:var(--red)}
+.sub{min-height:24px;font-size:14px;font-weight:700;color:var(--red)}
+.qbox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:8px 0 16px}
+.qtext{font-size:17px;opacity:.85}
+.big{font-size:clamp(80px,26vw,150px);line-height:1.1;font-weight:600}
+.mid{font-size:clamp(30px,9vw,54px);line-height:1.3;font-weight:800}
+.emo{font-size:60px;line-height:1}
+.blank{display:inline-block;min-width:2.4em;border-bottom:4px solid var(--red)}
+.say{display:inline-flex;align-items:center;gap:8px;background:var(--soft);border-radius:999px;padding:8px 18px;font-weight:700;min-height:44px}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.a{display:flex;align-items:center;gap:10px;min-height:92px;border-radius:16px;padding:12px;color:#fff;font-weight:800;font-size:clamp(20px,5.4vw,30px);line-height:1.2;text-align:start;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.a.smt{font-size:clamp(15px,4.2vw,20px);font-weight:700}.a.kn span{font-family:"Klee One",serif;font-size:clamp(34px,10vw,48px)}
+.a svg{flex:none;width:26px;height:26px;fill:#fff}.a span{overflow-wrap:anywhere}
+.a:nth-child(1){background:var(--c1)}.a:nth-child(2){background:var(--c2)}.a:nth-child(3){background:var(--c3)}.a:nth-child(4){background:var(--c4)}
+.a.dim{opacity:.25}.a.ok{outline:4px solid var(--ink);outline-offset:2px}.a.pick{outline:4px solid var(--sun);outline-offset:2px}
+</style>
+<section class="scr hide" id="s-q">
+  <div class="top"><button class="btn gray sm" id="quitQ">✕</button><div class="grow" id="qcnt"></div><div class="pill" id="qpts">0</div></div>
+  <div class="timer"><i id="bar"></i></div>
+  <div class="sub" id="qsub"></div>
+  <div class="qbox" id="qbox"></div>
+  <div class="ans" id="ans"></div>
+</section>
+
+<!-- 一人用：答え合わせの下から出るパネル -->
+<style>
+#fb{position:fixed;inset:auto 0 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));color:#fff;border-radius:22px 22px 0 0;transform:translateY(110%);transition:transform .25s ease-out;z-index:5;text-align:center}
+#fb.on{transform:none}#fb.good{background:#1f9e5a}#fb.bad{background:#c42836}
+#fb h2{margin:0;font-size:28px;line-height:1.2}#fb p{margin:6px 0 14px}
+.plus{font:800 22px/1 "M PLUS Rounded 1c",sans-serif;background:rgba(255,255,255,.22);display:inline-block;padding:6px 14px;border-radius:999px;margin-top:6px}
+#fb .btn{background:#fff;color:#1b1622;max-width:420px;margin:0 auto}
+</style>
+<div id="fb"><h2 id="fbh"></h2><div id="fbplus"></div><p id="fbp"></p><button class="btn" id="fbnext" data-i="next"></button></div>
+
+<!-- ルーム：答え合わせ＋途中順位 -->
+<style>
+.band{margin:-16px -16px 14px;padding:22px 16px;color:#fff;text-align:center}
+.band.good{background:#1f9e5a}.band.bad{background:#c42836}
+.band h2{margin:0;font-size:30px;line-height:1.2}.band .me{font-size:54px;line-height:1}
+.rank{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.rank li{display:flex;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:800;font-size:18px}
+.rank li.you{outline:3px solid var(--red)}
+.rank li:first-child{background:var(--sun)}
+.mini{text-align:center;opacity:.75;font-size:14px;margin-top:12px}
+</style>
+<section class="scr hide" id="s-rev">
+  <div class="band" id="rband"><div class="me" id="rav"></div><h2 id="rh"></h2><div id="rplus"></div><div id="rinfo" style="margin-top:6px"></div></div>
+  <div class="lbl" style="margin-bottom:8px">🏆 TOP 5</div>
+  <ol class="rank" id="rtop"></ol>
+  <div class="mini" id="rnext"></div>
+</section>
+
+<!-- 結果（一人用・ルーム共通） -->
+<style>
+#s-end{text-align:center}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:10px 0 12px}
+.pod div{flex:1;border-radius:14px 14px 0 0;padding:8px 4px;font-weight:800;color:#1b1622}
+.pod .e{font-size:44px;line-height:1.1}.pod small{display:block;font-size:14px;overflow-wrap:anywhere}
+.medal{width:150px;height:150px;margin:8px auto;border-radius:50%;background:var(--sun);display:grid;place-items:center;font:800 46px/1 "M PLUS Rounded 1c",sans-serif;box-shadow:0 8px 0 #e0a800}
+.stars{font-size:38px;letter-spacing:6px;color:var(--sun)}
+.miss{text-align:start;margin:16px 0}.miss ul{padding:0;margin:0;background:var(--soft);border-radius:14px}
+.miss li{list-style:none;display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.endbtns{display:grid;gap:12px;margin-top:auto;padding-top:18px}
+</style>
+<section class="scr hide" id="s-end">
+  <h2 style="margin:6px 0 0;font-size:30px" id="eh"></h2>
+  <div id="ebody"></div>
+  <div class="endbtns" id="ebtns"></div>
+</section>
+
+<div id="toast" class="hide" style="position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;z-index:9;font-weight:700"></div>
+
+<script type="module">
+import { makeQs, LIMIT, MAXP, AV, LVS, points } from "./qdata.js";
+
+/* ===== ことば（クメール語は下訳：要ネイティブ確認） ===== */
+const I = {
+  km: {
+    tag:"ហ្គេមសំណួរភាសាជប៉ុន", namePh:"ឈ្មោះរបស់អ្នក", pickChar:"ជ្រើសរើសតួអង្គ",
+    solo:"លេងម្នាក់ឯង", create:"បង្កើតបន្ទប់ (ដល់ ៣០ នាក់)", codePh:"លេខកូដបន្ទប់", join:"ចូល",
+    chooseLv:"ជ្រើសរើសថ្នាក់", best:"ពិន្ទុខ្ពស់", room:"បន្ទប់", share:"ចែករំលែក", tellCode:"ប្រាប់លេខកូដនេះទៅមិត្តភក្តិ",
+    people:"នាក់", start:"ចាប់ផ្តើម", waitOwner:"កំពុងរង់ចាំម្ចាស់បន្ទប់ចាប់ផ្តើម...", owner:"ម្ចាស់បន្ទប់",
+    q:"សំណួរ", next:"បន្ទាប់ →", correct:"ត្រឹមត្រូវ! 🎉", wrong:"មិនត្រឹមត្រូវ", timeup:"អស់ម៉ោង! ⏰", answer:"ចម្លើយត្រឹមត្រូវ៖",
+    streak:"🔥 ត្រូវជាប់គ្នា {n} ដង", great:"ល្អណាស់!", answered:"បានឆ្លើយ! រង់ចាំអ្នកផ្សេង...", cnt:"បានឆ្លើយ {n}/{of}",
+    rank:"លំដាប់ទី {r} / {t}", pts:"ពិន្ទុ", nextSoon:"សំណួរបន្ទាប់នឹងចាប់ផ្តើមឆាប់ៗ", lastSoon:"លទ្ធផលចុងក្រោយនឹងបង្ហាញឆាប់ៗ",
+    final:"🏆 លទ្ធផលចុងក្រោយ", again:"លេងម្តងទៀត", toLobby:"ត្រឡប់ទៅបន្ទប់", home:"ទំព័រដើម", waitAgain:"រង់ចាំម្ចាស់បន្ទប់...",
+    resA:"អស្ចារ្យណាស់!", resB:"ល្អណាស់!", resC:"ព្យាយាមទៀត!", review:"រំលឹកចម្លើយដែលខុស", maxStreak:"ត្រូវជាប់គ្នា", newBest:"ពិន្ទុខ្ពស់ថ្មី!",
+    needName:"សូមបញ្ចូលឈ្មោះ", needCode:"សូមបញ្ចូលលេខកូដ ៥ ខ្ទង់", notfound:"រកមិនឃើញបន្ទប់នេះទេ", full:"បន្ទប់ពេញហើយ (៣០ នាក់)",
+    conn:"កំពុងភ្ជាប់...", lost:"ការតភ្ជាប់ដាច់ — កំពុងភ្ជាប់ម្តងទៀត", copied:"បានចម្លងតំណ!", quitQ:"ចាកចេញពីហ្គេម?",
+    k2r:"តើអក្សរនេះអានថាដូចម្តេច?", r2k:"តើអក្សរមួយណាអានដូច្នេះ?", j2m:"តើពាក្យនេះមានន័យថាអ្វី?", m2j:"តើភាសាជប៉ុននិយាយថាដូចម្តេច?",
+    kr:"តើអក្សរកាន់ជិនេះអានថាដូចម្តេច?", km:"តើពាក្យនេះមានន័យថាអ្វី?", g:"ជ្រើសរើសពាក្យដែលត្រូវដាក់ក្នុងចន្លោះ", listen:"ស្តាប់"
+  },
+  ja: {
+    tag:"にほんごをクイズで覚えよう", namePh:"なまえ", pickChar:"キャラをえらぶ",
+    solo:"ひとりで遊ぶ", create:"部屋をつくる（30人まで）", codePh:"部屋の番号", join:"入る",
+    chooseLv:"レベルをえらぶ", best:"ベスト", room:"部屋", share:"共有", tellCode:"この番号を友だちに教えよう",
+    people:"人", start:"スタート", waitOwner:"部屋をつくった人のスタートを待っています…", owner:"部屋主",
+    q:"問題", next:"つぎへ →", correct:"正解！ 🎉", wrong:"ざんねん", timeup:"時間切れ！ ⏰", answer:"正解：",
+    streak:"🔥 {n}問連続正解", great:"すごい！", answered:"回答しました！ みんなを待っています…", cnt:"回答 {n}/{of}",
+    rank:"{t}人中 {r}位", pts:"点", nextSoon:"まもなく次の問題", lastSoon:"まもなく結果発表",
+    final:"🏆 最終結果", again:"もう一回", toLobby:"部屋にもどる", home:"ホーム", waitAgain:"部屋主を待っています…",
+    resA:"かんぺき！", resB:"よくできました！", resC:"もう一回がんばろう！", review:"まちがえた問題", maxStreak:"最大連続", newBest:"ベスト更新！",
+    needName:"なまえを入れてね", needCode:"5けたの番号を入れてね", notfound:"その部屋は見つかりません", full:"満員です（30人）",
+    conn:"接続中…", lost:"接続が切れました。つなぎ直しています", copied:"リンクをコピーしました", quitQ:"ゲームをやめますか？",
+    k2r:"この文字の読み方は？", r2k:"この読み方の文字はどれ？", j2m:"このことばの意味は？", m2j:"日本語でなんと言う？",
+    kr:"この漢字の読み方は？", km:"このことばの意味は？", g:"（　）に入ることばはどれ？", listen:"きく"
+  }
+};
+const $ = i => document.getElementById(i);
+const store = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let lang = store.get("nq-lang") === "ja" ? "ja" : "km";
+const t = (k, v = {}) => (I[lang][k] ?? I.km[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+const num = n => lang === "km" ? String(n).replace(/\d/g, d => "០១២៣៤៥៦៧៨៩"[d]) : String(n);
+const lvName = id => { const l = LVS.find(x => x.id === id) || LVS[0]; return l[lang]; };
+let redraw = () => {};
+function applyLang() {
+  document.documentElement.lang = lang;
+  $("langBtn").textContent = lang === "km" ? "日本語" : "ខ្មែរ";
+  document.querySelectorAll("[data-i]").forEach(e => e.textContent = t(e.dataset.i));
+  document.querySelectorAll("[data-ph]").forEach(e => e.placeholder = t(e.dataset.ph));
+  redraw();
+}
+$("langBtn").onclick = () => { lang = lang === "km" ? "ja" : "km"; store.set("nq-lang", lang); applyLang(); };
+
+const SCR = ["s-home","s-lv","s-lobby","s-q","s-rev","s-end"];
+function show(id, rd = () => {}) { SCR.forEach(s => $(s).classList.toggle("hide", s !== id)); $("fb").className = ""; redraw = rd; rd(); scrollTo(0, 0); }
+function toast(msg, ms = 1800) { const e = $("toast"); e.textContent = msg; e.classList.remove("hide"); clearTimeout(toast.h); if (ms) toast.h = setTimeout(() => e.classList.add("hide"), ms); }
+const hideToast = () => $("toast").classList.add("hide");
+
+/* ===== なまえ・キャラ ===== */
+let myAv = AV.includes(store.get("nq-av")) ? store.get("nq-av") : AV[Math.random() * AV.length | 0];
+$("name").value = store.get("nq-name") || "";
+let pid = store.get("nq-pid");
+if (!pid || !/^[a-z0-9]{8,40}$/.test(pid)) { pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); store.set("nq-pid", pid); }
+const drawAv = () => $("avs").innerHTML = AV.map(a => `<button type="button" class="${a === myAv ? "on" : ""}" data-a="${a}" aria-label="${a}">${a}</button>`).join("");
+$("avs").onclick = e => { const b = e.target.closest("[data-a]"); if (!b) return; myAv = b.dataset.a; store.set("nq-av", myAv); drawAv(); };
+const myName = () => $("name").value.trim().slice(0, 16);
+function needName() { if (myName()) { store.set("nq-name", myName()); $("herr").textContent = ""; return true; } $("herr").textContent = t("needName"); $("name").focus(); return false; }
+
+/* ===== 音（声と効果音） ===== */
+let jaVoice = null;
+const findVoice = () => { try { jaVoice = speechSynthesis.getVoices().find(v => /^ja/i.test(v.lang)) || null; } catch (e) {} };
+try { findVoice(); speechSynthesis.onvoiceschanged = findVoice; } catch (e) {}
+const speak = s => { try { if (!jaVoice || !s) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); u.lang = "ja-JP"; u.voice = jaVoice; u.rate = .85; speechSynthesis.speak(u); } catch (e) {} };
+let ac;
+const beep = ok => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); (ok ? [660, 880] : [300, 220]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + i * .12; o.type = ok ? "triangle" : "sawtooth"; o.frequency.value = f; g.gain.setValueAtTime(.12, s); g.gain.exponentialRampToValueAtTime(.001, s + .2); o.connect(g).connect(ac.destination); o.start(s); o.stop(s + .22); }); } catch (e) {} };
+
+/* ===== 問題の表示（一人用・ルーム共通） ===== */
+const SHAPES = ['<svg viewBox="0 0 24 24"><path d="M12 2 23 21H1z"/></svg>','<svg viewBox="0 0 24 24"><path d="M12 1 23 12 12 23 1 12z"/></svg>','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/></svg>','<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/></svg>'];
+function drawQ(q) {
+  let m = esc(q.m);
+  if (q.st === "gram") m = m.replace("＿", '<span class="blank">　</span>');
+  const cls = { kana: "big kana", kanji: "big jp", mid: "mid jp", gram: "mid jp", small: "mid" }[q.st];
+  const sz = q.st === "kanji" ? ' style="font-size:clamp(60px,20vw,110px)"' : q.st === "gram" ? ' style="font-size:clamp(24px,7vw,40px)"' : q.st === "small" ? ' style="font-size:30px"' : "";
+  $("qbox").innerHTML = `<div class="qtext">${t(q.t)}</div>${q.e ? `<div class="emo">${esc(q.e)}</div>` : ""}<div class="${cls}"${sz}>${m}</div>${q.s ? `<div class="jp" style="opacity:.7">${esc(q.s)}</div>` : ""}${q.say && jaVoice ? `<button class="say" id="play">🔊 ${t("listen")}</button>` : ""}`;
+  const p = $("play"); if (p) p.onclick = () => speak(q.say);
+}
+function drawOpts(q) {
+  $("ans").innerHTML = q.o.map((o, i) => `<button class="a${q.sm ? " smt" : ""}${q.kn ? " kn" : ""}" data-i="${i}">${SHAPES[i]}<span class="jp">${esc(o)}</span></button>`).join("");
+}
+function markOpts(a, picked) { [...$("ans").children].forEach((b, i) => { b.disabled = true; if (i === a) b.classList.add("ok"); else b.classList.add("dim"); if (i === picked && i !== a) b.classList.add("pick"); }); }
+let tick = null;
+function runTimer(leftMs, onEnd) {
+  clearInterval(tick);
+  const end = performance.now() + leftMs, bar = $("bar");
+  const step = () => { const r = (end - performance.now()) / (LIMIT * 1000); bar.style.width = Math.max(0, r * 100) + "%"; bar.style.background = r < .25 ? "#c42836" : ""; if (r <= 0) { clearInterval(tick); onEnd && onEnd(); } };
+  step(); tick = setInterval(step, 100);
+}
+let mode = null;   // "solo" | "room"
+$("ans").onclick = e => { const b = e.target.closest(".a"); if (!b || b.disabled) return; mode === "solo" ? soloAnswer(+b.dataset.i) : roomAnswer(+b.dataset.i); };
+$("quitQ").onclick = () => { if (mode === "room") leaveRoom(); else { clearInterval(tick); goHome(); } };
+
+/* ===== ホーム ===== */
+function goHome() { mode = null; clearInterval(tick); show("s-home", () => { drawAv(); }); }
+document.querySelectorAll("[data-home]").forEach(b => b.onclick = goHome);
+
+/* ===== 一人用 ===== */
+let S = null;
+$("goSolo").onclick = () => { if (!needName()) return; show("s-lv", drawSoloLv); };
+function drawSoloLv() {
+  $("lvs").innerHTML = LVS.map(l => { const b = +store.get("nq-best-" + l.id) || 0; const n = l[lang]; return `<button class="lv" data-lv="${l.id}"><span class="ic" style="background:${l.c}">${l.ic}</span><span><b>${n[0]}</b><small>${n[1]}</small></span><span class="best">${t("best")}<strong>${b ? b.toLocaleString() : "—"}</strong></span></button>`; }).join("");
+}
+$("lvs").onclick = e => { const b = e.target.closest("[data-lv]"); if (b) soloStart(b.dataset.lv); };
+function soloStart(lv) { findVoice(); mode = "solo"; S = { lv, qs: makeQs(lv), i: 0, score: 0, streak: 0, best: 0, right: 0, miss: [], lock: false }; soloAsk(); }
+function soloAsk() {
+  const it = S.qs[S.i]; S.lock = false;
+  show("s-q", () => { drawQ(it.q); $("qcnt").textContent = `${t("q")} ${num(S.i + 1)} / ${num(S.qs.length)}`; $("qsub").textContent = S.streak >= 2 ? t("streak", { n: num(S.streak) }) : ""; });
+  drawOpts(it.q);
+  $("qpts").textContent = S.score.toLocaleString();
+  if (it.q.say) setTimeout(() => speak(it.q.say), 250);
+  S.t0 = performance.now();
+  runTimer(LIMIT * 1000, () => soloAnswer(-1));
+}
+function soloAnswer(i) {
+  if (S.lock) return; S.lock = true; clearInterval(tick);
+  const it = S.qs[S.i], ok = i === it.a; let gain = 0;
+  if (ok) { S.streak++; S.right++; gain = points((performance.now() - S.t0) / 1000, S.streak); S.score += gain; } else { S.streak = 0; S.miss.push(it); }
+  S.best = Math.max(S.best, S.streak);
+  markOpts(it.a, i); beep(ok);
+  $("fb").className = "on " + (ok ? "good" : "bad");
+  $("fbh").textContent = ok ? t("correct") : i < 0 ? t("timeup") : t("wrong");
+  $("fbplus").innerHTML = ok ? `<span class="plus">+${gain}</span>` : "";
+  $("fbp").innerHTML = ok ? (S.streak >= 2 ? t("streak", { n: num(S.streak) }) : t("great")) : `${t("answer")} <b class="jp" style="font-size:22px">${esc(it.q.o[it.a])}</b>`;
+}
+$("fbnext").onclick = () => { $("fb").className = ""; S.i++; S.i < S.qs.length ? soloAsk() : soloEnd(); };
+function soloEnd() {
+  const n = S.qs.length, pct = S.right / n, key = "nq-best-" + S.lv, prev = +store.get(key) || 0, isNew = S.score > prev;
+  if (isNew) store.set(key, String(S.score));
+  show("s-end", () => {
+    $("eh").textContent = pct >= .9 ? t("resA") : pct >= .6 ? t("resB") : t("resC");
+    $("ebody").innerHTML = `<div class="medal">${num(S.right)}/${num(n)}</div><div class="stars">${"★".repeat(pct >= .9 ? 3 : pct >= .6 ? 2 : pct >= .3 ? 1 : 0).padEnd(3, "☆")}</div>
+      <div style="font-size:22px;font-weight:800">${S.score.toLocaleString()} ${t("pts")}${isNew ? " · " + t("newBest") : ""}</div>
+      <div style="opacity:.75">${t("maxStreak")} ${num(S.best)}</div>
+      ${S.miss.length ? `<div class="miss"><div class="lbl" style="margin-bottom:6px">${t("review")}</div><ul>${S.miss.map(m => `<li><b class="jp">${esc(m.ja)}</b><span>${esc(m.mean)}</span></li>`).join("")}</ul></div>` : ""}`;
+    $("ebtns").innerHTML = `<button class="btn" id="eAgain">${t("again")}</button><button class="btn gray" id="eHome">${t("home")}</button>`;
+    $("eAgain").onclick = () => soloStart(S.lv); $("eHome").onclick = goHome;
+  });
+}
+
+/* ===== ルーム対戦 ===== */
+let ws = null, R = null, retry = 0;
+$("goCreate").onclick = () => { if (!needName()) return; connect(String(10000 + Math.random() * 90000 | 0), true); };
+$("goJoin").onclick = () => { if (!needName()) return; const c = $("code").value.trim(); if (!/^\d{5}$/.test(c)) { $("herr").textContent = t("needCode"); return; } connect(c, false); };
+$("code").addEventListener("keydown", e => { if (e.key === "Enter") $("goJoin").click(); });
+const qp = new URLSearchParams(location.search).get("room");
+if (qp && /^\d{5}$/.test(qp)) $("code").value = qp;
+
+function connect(code, create) {
+  mode = "room";
+  R = R && R.code === code ? R : { code, create, lobby: null, q: null, picked: -1 };
+  R.create = create;
+  toast(t("conn"), 0);
+  try { ws && ws.close(); } catch (e) {}
+  const sock = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?room=" + code);
+  ws = sock;
+  sock.onopen = () => { sock.send(JSON.stringify({ t: "join", pid, name: myName(), av: myAv, create: R.create })); };
+  sock.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } onRoom(m); };
+  sock.onclose = () => {
+    if (ws !== sock || mode !== "room" || !R || !R.joined) { if (ws === sock && mode === "room" && !R?.joined) { hideToast(); } return; }
+    if (retry++ < 6) { toast(t("lost"), 0); setTimeout(() => { if (mode === "room" && R) connect(R.code, false); }, 1000 * retry); }
+    else { leaveRoom(); $("herr").textContent = t("lost"); }
+  };
+  clearInterval(connect.ping);
+  connect.ping = setInterval(() => { try { sock.readyState === 1 && sock.send('{"t":"ping"}'); } catch (e) {} }, 25000);
+}
+const sendR = m => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(m)); } catch (e) {} };
+function leaveRoom() { mode = null; R = null; clearInterval(connect.ping); try { ws && ws.close(); } catch (e) {} ws = null; hideToast(); goHome(); history.replaceState(null, "", location.pathname); }
+$("leave1").onclick = leaveRoom;
+
+function onRoom(m) {
+  if (m.t === "err") {
+    if (m.e === "taken" && R && R.create) return connect(String(10000 + Math.random() * 90000 | 0), true);
+    mode = null; R = null; try { ws.close(); } catch (e) {} ws = null; hideToast();
+    goHome(); $("herr").textContent = t(m.e === "full" ? "full" : "notfound"); return;
+  }
+  if (m.t === "hello") { R.me = m.you; R.joined = true; R.create = false; retry = 0; hideToast(); history.replaceState(null, "", "?room=" + R.code); return; }
+  if (m.t === "lobby") { R.lobby = m; if (m.phase === "lobby") showLobby(); return; }
+  if (m.t === "q") return roomQ(m);
+  if (m.t === "cnt") { if (!$("s-q").classList.contains("hide")) $("qsub").textContent = t("cnt", { n: num(m.n), of: num(m.of) }); return; }
+  if (m.t === "rev") return roomRev(m);
+  if (m.t === "end") return roomEnd(m);
+}
+
+function showLobby() {
+  clearInterval(tick);
+  show("s-lobby", () => {
+    const L = R.lobby, me = L.owner === R.me;
+    $("lcode").textContent = R.code;
+    $("lcount").textContent = `${num(L.players.length)} / ${num(L.max)} ${t("people")}`;
+    $("lppl").innerHTML = L.players.map(p => `<span class="${p.id === R.me ? "me" : ""}">${p.id === L.owner ? "👑 " : ""}${esc(p.av)} ${esc(p.name)}</span>`).join("");
+    $("ownerBox").classList.toggle("hide", !me); $("guestBox").classList.toggle("hide", me);
+    $("llvs").innerHTML = LVS.map(l => { const n = l[lang]; return `<button class="lv${l.id === L.lv ? " on" : ""}" data-lv="${l.id}"><span class="ic" style="background:${l.c}">${l.ic}</span><span><b>${n[0]}</b><small>${n[1]}</small></span><span></span></button>`; }).join("");
+    const n = lvName(L.lv); $("lvShow").innerHTML = `<b>${n[0]}</b> · ${n[1]}`;
+  });
+}
+$("llvs").onclick = e => { const b = e.target.closest("[data-lv]"); if (b) sendR({ t: "lv", lv: b.dataset.lv }); };
+$("lstart").onclick = () => sendR({ t: "start" });
+$("share").onclick = async () => {
+  const url = location.origin + location.pathname + "?room=" + R.code;
+  try { await navigator.clipboard.writeText(url); toast(t("copied")); } catch (e) { toast(url, 4000); }
+};
+
+function roomQ(m) {
+  findVoice();
+  R.q = m; R.picked = -1;
+  show("s-q", () => { drawQ(m.q); $("qcnt").textContent = `${t("q")} ${num(m.qi + 1)} / ${num(m.n)}`; });
+  drawOpts(m.q);
+  $("qsub").textContent = "";
+  $("qpts").textContent = (R.score || 0).toLocaleString();
+  if (m.q.say) setTimeout(() => speak(m.q.say), 250);
+  if (m.done) { [...$("ans").children].forEach(b => b.disabled = true); $("qsub").textContent = t("answered"); }
+  runTimer(m.left, () => [...$("ans").children].forEach(b => b.disabled = true));
+}
+function roomAnswer(i) {
+  if (!R.q || R.picked >= 0) return;
+  R.picked = i;
+  [...$("ans").children].forEach((b, k) => { b.disabled = true; if (k !== i) b.classList.add("dim"); });
+  sendR({ t: "ans", qi: R.q.qi, i });
+  $("qsub").textContent = t("answered");
+}
+function roomRev(m) {
+  clearInterval(tick); beep(m.ok); R.score = m.score;
+  show("s-rev", () => {
+    $("rband").className = "band " + (m.ok ? "good" : "bad");
+    $("rav").textContent = myAv;
+    $("rh").textContent = m.ok ? t("correct") : m.answered ? t("wrong") : t("timeup");
+    $("rplus").innerHTML = m.ok ? `<span class="plus">+${m.gain}</span>${m.streak >= 2 ? `<div>${t("streak", { n: num(m.streak) })}</div>` : ""}` : `<div>${t("answer")} <b class="jp" style="font-size:22px">${esc(R.q ? R.q.q.o[m.a] : "")}</b></div>`;
+    $("rinfo").textContent = `${t("rank", { r: num(m.rank), t: num(m.total) })} · ${m.score.toLocaleString()} ${t("pts")}`;
+    $("rtop").innerHTML = m.top5.map((p, i) => `<li class="${p.id === R.me ? "you" : ""}"><span>${["🥇","🥈","🥉"][i] || num(i + 1)} ${esc(p.av)} ${esc(p.name)}</span><span>${p.score.toLocaleString()}</span></li>`).join("");
+    $("rnext").textContent = m.last ? t("lastSoon") : t("nextSoon");
+  });
+}
+function roomEnd(m) {
+  clearInterval(tick);
+  show("s-end", () => {
+    const top = m.top5, me = R.lobby && R.lobby.owner === R.me;
+    const order = [1, 0, 2], h = { 0: 200, 1: 165, 2: 140 }, bg = ["#ffc93c", "#d9dde3", "#e7a96b"];
+    $("eh").textContent = t("final");
+    $("ebody").innerHTML = `<div class="pod">${order.filter(i => top[i]).map(i => `<div style="background:${bg[i]};min-height:${h[i]}px"><div class="e">${esc(top[i].av)}</div>${["🥇","🥈","🥉"][i]}<small>${esc(top[i].name)}</small><small>${top[i].score.toLocaleString()}</small></div>`).join("")}</div>
+      <ol class="rank" start="4">${top.slice(3).map((p, i) => `<li><span>${num(i + 4)} ${esc(p.av)} ${esc(p.name)}</span><span>${p.score.toLocaleString()}</span></li>`).join("")}</ol>
+      <div style="margin-top:16px;font-size:20px;font-weight:800">${esc(myAv)} ${t("rank", { r: num(m.rank), t: num(m.total) })} · ${m.score.toLocaleString()} ${t("pts")}</div>`;
+    $("ebtns").innerHTML = me
+      ? `<button class="btn" id="eAgain">${t("again")}</button><button class="btn gray" id="eLobby">${t("toLobby")}</button><button class="btn gray" id="eLeave">${t("home")}</button>`
+      : `<div class="wait">${t("waitAgain")}</div><button class="btn gray" id="eLeave">${t("home")}</button>`;
+    const a = $("eAgain"); if (a) a.onclick = () => sendR({ t: "start" });
+    const l = $("eLobby"); if (l) l.onclick = () => sendR({ t: "tolobby" });
+    $("eLeave").onclick = leaveRoom;
+  });
+}
+
+applyLang();
+goHome();
+</script>
+</body>
+</html>
