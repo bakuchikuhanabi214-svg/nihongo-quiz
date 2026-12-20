@@ -272,7 +272,7 @@ function applyLang() {
 $("langBtn").onclick = () => { lang = lang === "km" ? "ja" : "km"; store.set("nq-lang", lang); applyLang(); };
 
 const SCR = ["s-home","s-lv","s-lobby","s-q","s-rev","s-end"];
-function show(id, rd = () => {}) { SCR.forEach(s => $(s).classList.toggle("hide", s !== id)); const tr = { "s-home": "lobby", "s-lv": "lobby", "s-lobby": "lobby", "s-q": "question" }[id]; if (tr) playBGM(tr); else if (id === "s-rev") stopBGM(.3); $("fb").className = ""; redraw = rd; rd(); scrollTo(0, 0); }
+function show(id, rd = () => {}) { if (id !== "s-end" && typeof clearConfetti === "function") clearConfetti(); SCR.forEach(s => $(s).classList.toggle("hide", s !== id)); const tr = { "s-home": "lobby", "s-lv": "lobby", "s-lobby": "lobby", "s-q": "question" }[id]; if (tr) playBGM(tr); else if (id === "s-rev") stopBGM(.3); $("fb").className = ""; redraw = rd; rd(); scrollTo(0, 0); }
 function toast(msg, ms = 1800) { const e = $("toast"); e.textContent = msg; e.classList.remove("hide"); clearTimeout(toast.h); if (ms) toast.h = setTimeout(() => e.classList.add("hide"), ms); }
 const hideToast = () => $("toast").classList.add("hide");
 
@@ -511,20 +511,29 @@ function drum(ms) {
 }
 const ding = hi => { note(hi ? 1046 : 784, 0, .35); note(hi ? 1568 : 1046, .08, .4); };
 const fanfare = () => { [[523, 0], [659, .12], [784, .24], [1046, .36], [784, .52], [1046, .64]].forEach(([f, t]) => note(f, t, .3, "square", .07)); [523, 659, 784, 1046].forEach(f => note(f, .8, 1.2, "triangle", .08)); };
+function clearConfetti() {
+  confetti.ps = []; confetti.on = false; cancelAnimationFrame(confetti.raf); clearTimeout(confetti.stop);
+  const cv = $("confetti"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+}
 function confetti(n) {
   if (RM) return;
-  const cv = $("confetti"), cx = cv.getContext("2d"), W = cv.width = innerWidth, Hh = cv.height = innerHeight;
+  const cv = $("confetti"), cx = cv.getContext("2d");
+  const W = cv.clientWidth || innerWidth, Hh = cv.clientHeight || innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cols = ["#ffc93c", "#e23c4a", "#2f6fe0", "#1f9e5a", "#ffffff", "#ff7ad9"];
   const ps = (confetti.ps = confetti.ps || []);
   for (let i = 0; i < n; i++) ps.push({ x: W / 2 + (Math.random() - .5) * W * .3, y: Hh * .35, vx: (Math.random() - .5) * 16, vy: -Math.random() * 16 - 4, r: Math.random() * 6, w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, s: (Math.random() - .5) * .3, c: cols[Math.random() * cols.length | 0], life: 0 });
+  // どんな状況でも7秒で必ず消す（画面に残らないように）
+  clearTimeout(confetti.stop); confetti.stop = setTimeout(clearConfetti, 7000);
   if (confetti.on) return; confetti.on = true;
   const step = () => {
     cx.clearRect(0, 0, W, Hh);
     for (const p of ps) { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.s; p.life++; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life / 6))); cx.restore(); }
-    for (let i = ps.length - 1; i >= 0; i--) if (ps[i].y > Hh + 40) ps.splice(i, 1);
-    if (ps.length) requestAnimationFrame(step); else { confetti.on = false; cx.clearRect(0, 0, W, Hh); }
+    for (let i = ps.length - 1; i >= 0; i--) if (ps[i].y > Hh + 40 || ps[i].life > 420) ps.splice(i, 1);
+    if (ps.length && confetti.on) confetti.raf = requestAnimationFrame(step); else clearConfetti();
   };
-  requestAnimationFrame(step);
+  confetti.raf = requestAnimationFrame(step);
 }
 function countUp(el, to, ms) {
   if (fast || RM) { el.textContent = to.toLocaleString(); return; }
