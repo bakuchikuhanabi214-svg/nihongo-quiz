@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>問題チェック｜にほんごクイズ</title>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;700&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#1b1622;font:16px/1.6 "M PLUS Rounded 1c","Kantumruy Pro",system-ui,sans-serif}
+header{background:#e23c4a;color:#fff;padding:20px 16px}
+header h1{margin:0;font-size:28px;line-height:1.2}header p{margin:6px 0 0;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:12px 14px 40px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+nav a{background:#f6f1f3;border-radius:999px;padding:6px 14px;color:#1b1622;text-decoration:none;font-weight:800}
+h2{margin:26px 0 8px;font-size:22px;border-bottom:3px solid #e23c4a;padding-bottom:4px}
+.q{border:2px solid #e8dfe3;border-radius:14px;padding:12px;margin:10px 0}
+.hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.no{background:#1b1622;color:#fff;border-radius:8px;padding:0 8px;font-weight:800}
+.ty{font-size:13px;opacity:.7}
+.pr{font-size:14px;margin:6px 0 2px}.pr span{display:block;opacity:.7}
+.main{font-size:26px;font-weight:800;margin:4px 0}
+.o{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.o div{border-radius:10px;padding:6px 10px;background:#f6f1f3;font-weight:700}
+.o div.ok{background:#1f9e5a;color:#fff}
+.o div.ok::after{content:" ✓ 正解"}
+.ex{font-size:14px;margin-top:6px;opacity:.85}
+</style>
+</head>
+<body>
+<header><h1>にほんごクイズ 問題チェック</h1><p>全30問（学年ごとに10問・この順番で出題）。緑が正解。クメール語の確認用。</p></header>
+<main>
+<nav id="nav"></nav>
+<div id="list"></div>
+</main>
+<script type="module">
+import { FIXED, LVS } from "./qdata.js";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TY = {
+  k2r: ["文字→読み", "この文字の読み方は？", "តើអក្សរនេះអានថាដូចម្តេច?"],
+  r2k: ["読み→文字", "この読み方の文字はどれ？", "តើអក្សរមួយណាអានដូច្នេះ?"],
+  j2m: ["日本語→意味", "このことばの意味は？", "តើពាក្យនេះមានន័យថាអ្វី?"],
+  m2j: ["意味→日本語", "日本語でなんと言う？", "តើភាសាជប៉ុននិយាយថាដូចម្តេច?"],
+  kr:  ["漢字→読み", "この漢字の読み方は？", "តើអក្សរកាន់ជិនេះអានថាដូចម្តេច?"],
+  km:  ["漢字→意味", "このことばの意味は？", "តើពាក្យនេះមានន័យថាអ្វី?"],
+  g:   ["穴埋め", "（　）に入ることばはどれ？", "ជ្រើសរើសពាក្យដែលត្រូវដាក់ក្នុងចន្លោះ"],
+};
+document.getElementById("nav").innerHTML = LVS.map(l => `<a href="#${l.id}">${esc(l.ja[0])}</a>`).join("");
+document.getElementById("list").innerHTML = LVS.map(l => `<h2 id="${l.id}">${esc(l.ja[0])}・${esc(l.ja[1])}<br><small style="font-size:15px">${esc(l.km[0])} · ${esc(l.km[1])}</small></h2>` +
+  FIXED[l.id].map((x, i) => { const q = x.q, t = TY[q.t];
+    return `<div class="q"><div class="hd"><span class="no">${i + 1}</span><span class="ty">${t[0]}</span></div>
+      <div class="pr">${t[1]}<span>${t[2]}</span></div>
+      <div class="main">${q.e ? esc(q.e) + " " : ""}${esc(q.m)}${q.s ? `（${esc(q.s)}）` : ""}</div>
+      <div class="o">${q.o.map((o, k) => `<div class="${k === x.a ? "ok" : ""}">${"ABCD"[k]}. ${esc(o)}</div>`).join("")}</div>
+      ${x.mean && x.ja ? `<div class="ex">答え：${esc(x.ja)} ＝ ${esc(x.mean)}</div>` : x.ja ? `<div class="ex">答え：${esc(x.ja)}</div>` : ""}</div>`; }).join("")).join("");
+</script>
+</body>
+</html>
