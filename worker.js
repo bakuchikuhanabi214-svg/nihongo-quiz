@@ -198,7 +198,6 @@ export class Room {
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const dayNo = t => Math.floor((t + 7 * 3600e3) / 86400e3);      // カンボジア時間（UTC+7）の日付番号
 const weekNo = t => Math.floor((dayNo(t) + 3) / 7);              // 月曜はじまりの週番号
-const cleanCls = s => String(s || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 8);
 // 種類ごとの「値」の計算式と、使えるテーブル
 const KINDS = {
   plays:   { v: "plays", week: true },
@@ -237,7 +236,7 @@ export class Board {
   async submit(req) {
     let b; try { b = await req.json(); } catch (e) { return json({ e: "bad" }, 400); }
     const pid = typeof b.pid === "string" && /^[a-z0-9]{8,40}$/i.test(b.pid) ? b.pid : null;
-    const name = cleanName(b.name), av = AV.includes(b.av) ? b.av : AV[0], cls = cleanCls(b.cls);
+    const name = cleanName(b.name), av = AV.includes(b.av) ? b.av : AV[0], cls = "";
     const lv = LVS.some(l => l.id === b.lv) ? b.lv : null;
     const correct = Number.isInteger(b.correct) ? b.correct : -1, score = Number.isInteger(b.score) ? b.score : -1;
     const over = Number.isInteger(b.overcome) ? b.overcome : 0;
@@ -260,22 +259,6 @@ export class Board {
     const type = url.searchParams.get("type") || "plays", pid = url.searchParams.get("pid") || "";
     const now = Date.now(), wk = weekNo(now), yday = dayNo(now) - 1;
     let week = url.searchParams.get("period") === "week";
-    if (type === "class") {
-      const tbl = week ? "weekly" : "players", w = week ? `AND wk = ${wk}` : "";
-      const top = this.all(`SELECT cls, SUM(correct) AS v, COUNT(*) AS n FROM ${tbl} WHERE cls <> '' ${w} GROUP BY cls HAVING v > 0 ORDER BY v DESC LIMIT 20`);
-      const mine = this.one("SELECT cls FROM players WHERE pid = ?", pid);
-      const myCls = mine && mine.cls || "";
-      let me = null;
-      if (myCls) {
-        const mv = this.one(`SELECT SUM(correct) AS v, COUNT(*) AS n FROM ${tbl} WHERE cls = ? ${w}`, myCls);
-        if (mv && mv.v > 0) {
-          const above = this.one(`SELECT COUNT(*) AS n FROM (SELECT cls, SUM(correct) AS v FROM ${tbl} WHERE cls <> '' ${w} GROUP BY cls) WHERE v > ?`, mv.v).n;
-          me = { rank: above + 1, v: mv.v, name: myCls };
-        }
-      }
-      const total = this.one(`SELECT COUNT(*) AS n FROM (SELECT cls FROM ${tbl} WHERE cls <> '' ${w} GROUP BY cls HAVING SUM(correct) > 0)`).n;
-      return json({ type, week, top: top.map(r => ({ name: r.cls, n: r.n, v: r.v, me: r.cls === myCls })), me, total });
-    }
     const K = KINDS[type]; if (!K) return json({ e: "bad" }, 400);
     if (!K.week) week = false;
     const tbl = week ? "weekly" : "players";
