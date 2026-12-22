@@ -52,6 +52,7 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
   <div class="hero"><div class="sunc"></div><button class="mbtn" id="mBtn" aria-label="music">🔊</button><button class="lang" id="langBtn">日本語</button><h1>にほんご<br>クイズ</h1><p data-i="tag"></p></div>
   <div class="card">
     <input id="name" maxlength="16" data-ph="namePh" autocomplete="off">
+    <input id="cls" maxlength="8" data-ph="clsPh" autocomplete="off" style="font-size:18px;min-height:48px;text-transform:uppercase">
     <div class="lbl" data-i="pickChar"></div>
     <div class="avs" id="avs"></div>
   </div>
@@ -106,6 +107,7 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
 .tabs button{flex:none;border-radius:999px;background:var(--soft);padding:0 14px;min-height:40px;font-weight:700;font-size:15px}
 .tabs button.on{background:var(--ink);color:#fff}
 .sub button{min-height:34px;font-size:14px}.sub button.on{background:var(--red)}
+#rkPer button.on{background:var(--c2)}
 .rk{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
 .rk li{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:800}
 .rk li .n{width:2.2em;text-align:center;font-size:18px}.rk li .nm{flex:1;overflow-wrap:anywhere}.rk li .v{font-size:18px}
@@ -115,8 +117,10 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
 </style>
 <section class="scr hide" id="s-rank">
   <div class="top"><button class="btn gray sm" id="rkBack">←</button><div class="grow" data-i="rankBtn"></div></div>
+  <div class="tabs" id="rkPer"></div>
   <div class="tabs" id="rkTabs"></div>
   <div class="tabs sub hide" id="rkSub"></div>
+  <div class="lbl hide" id="rkNote" style="font-weight:500;opacity:.75"></div>
   <ol class="rk" id="rkList"></ol>
   <div class="mine hide" id="rkMine"></div>
 </section>
@@ -255,6 +259,7 @@ const I = {
     resA:"អស្ចារ្យណាស់!", resB:"ល្អណាស់!", resC:"ព្យាយាមទៀត!", review:"រំលឹកចម្លើយដែលខុស", maxStreak:"ត្រូវជាប់គ្នា", newBest:"ពិន្ទុខ្ពស់ថ្មី!",
     needName:"សូមបញ្ចូលឈ្មោះ", needCode:"សូមបញ្ចូលលេខកូដ ៥ ខ្ទង់", notfound:"រកមិនឃើញបន្ទប់នេះទេ", full:"បន្ទប់ពេញហើយ (៣០ នាក់)",
     conn:"កំពុងភ្ជាប់...", lost:"ការតភ្ជាប់ដាច់ — កំពុងភ្ជាប់ម្តងទៀត", copied:"បានចម្លងតំណ!", quitQ:"ចាកចេញពីហ្គេម?",
+    clsPh:"ថ្នាក់របស់អ្នក (ឧ. 8A) – មិនចាំបាច់", week:"សប្តាហ៍នេះ", allTime:"គ្រប់ពេល", weekNote:"កំណត់ឡើងវិញរៀងរាល់ថ្ងៃច័ន្ទ", rkAcc:"អត្រាឆ្លើយត្រូវ", accNote:"សម្រាប់អ្នកដែលលេង ១០ ដងឡើងទៅ", rkOver:"ពាក្យខុសដែលកែត្រូវ", uWords:"ពាក្យ", rkClass:"តាមថ្នាក់", members:"{n} នាក់", overDone:"បានកែពាក្យដែលធ្លាប់ខុស {n} ពាក្យ!", clsNote:"ចម្លើយត្រូវសរុបរបស់សមាជិកក្នុងថ្នាក់",
     rankBtn:"🏆 ចំណាត់ថ្នាក់", rkPlays:"ចំនួនដងលេង", rkCorrect:"ចម្លើយត្រូវសរុប", rkBest:"ពិន្ទុខ្ពស់បំផុត", rkStreak:"ថ្ងៃលេងជាប់គ្នា", uTimes:"ដង", uQ:"សំណួរ", uDays:"ថ្ងៃ", yourRank:"ចំណាត់ថ្នាក់របស់អ្នក", noRec:"មិនទាន់មានកំណត់ត្រា", saved:"បានរក្សាទុកកំណត់ត្រា!", playN:"លេងលើកទី {n}", seeRank:"មើលចំណាត់ថ្នាក់", saveFail:"មិនអាចរក្សាទុកកំណត់ត្រាបានទេ", ofTotal:"ក្នុងចំណោម {t} នាក់",
     announce:"🥁 ប្រកាសលទ្ធផល!", place:"លំដាប់ទី {n} គឺ...", winner:"🎉 ជើងឯក!", you:"អ្នក", skip:"រំលង ⏭",
     k2r:"តើអក្សរនេះអានថាដូចម្តេច?", r2k:"តើអក្សរមួយណាអានដូច្នេះ?", j2m:"តើពាក្យនេះមានន័យថាអ្វី?", m2j:"តើភាសាជប៉ុននិយាយថាដូចម្តេច?",
@@ -272,6 +277,7 @@ const I = {
     resA:"かんぺき！", resB:"よくできました！", resC:"もう一回がんばろう！", review:"まちがえた問題", maxStreak:"最大連続", newBest:"ベスト更新！",
     needName:"なまえを入れてね", needCode:"5けたの番号を入れてね", notfound:"その部屋は見つかりません", full:"満員です（30人）",
     conn:"接続中…", lost:"接続が切れました。つなぎ直しています", copied:"リンクをコピーしました", quitQ:"ゲームをやめますか？",
+    clsPh:"クラス（例：8A）※なくてもOK", week:"今週", allTime:"全期間", weekNote:"毎週月曜日にリセット", rkAcc:"正答率", accNote:"10回以上遊んだ人だけ", rkOver:"苦手克服", uWords:"語", rkClass:"クラス対抗", members:"{n}人", overDone:"前にまちがえた {n} 語を克服！", clsNote:"クラス全員の正解数の合計",
     rankBtn:"🏆 ランキング", rkPlays:"プレイ回数", rkCorrect:"正解数（累計）", rkBest:"ベストスコア", rkStreak:"連続プレイ日数", uTimes:"回", uQ:"問", uDays:"日", yourRank:"あなたの順位", noRec:"まだ記録がありません", saved:"記録しました！", playN:"{n}回目のプレイ", seeRank:"ランキングを見る", saveFail:"記録を保存できませんでした", ofTotal:"{t}人中",
     announce:"🥁 結果発表！", place:"第{n}位は…", winner:"🎉 優勝！", you:"あなた", skip:"スキップ ⏭",
     k2r:"この文字の読み方は？", r2k:"この読み方の文字はどれ？", j2m:"このことばの意味は？", m2j:"日本語でなんと言う？",
@@ -303,6 +309,9 @@ const hideToast = () => $("toast").classList.add("hide");
 /* ===== なまえ・キャラ ===== */
 let myAv = AV.includes(store.get("nq-av")) ? store.get("nq-av") : AV[Math.random() * AV.length | 0];
 $("name").value = store.get("nq-name") || "";
+$("cls").value = store.get("nq-cls") || "";
+const myCls = () => $("cls").value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 8);
+$("cls").addEventListener("change", () => { $("cls").value = myCls(); store.set("nq-cls", myCls()); });
 let pid = store.get("nq-pid");
 if (!pid || !/^[a-z0-9]{8,40}$/.test(pid)) { pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); store.set("nq-pid", pid); }
 const drawAv = () => $("avs").innerHTML = AV.map(a => `<button type="button" class="${a === myAv ? "on" : ""}" data-a="${a}" aria-label="${a}">${a}</button>`).join("");
@@ -382,7 +391,9 @@ function drawSoloLv() {
   $("lvs").innerHTML = LVS.map(l => { const b = +store.get("nq-best-" + l.id) || 0; const n = l[lang]; return `<button class="lv" data-lv="${l.id}"><span class="ic" style="background:${l.c}">${l.ic}</span><span><b>${n[0]}</b><small>${n[1]}</small></span><span class="best">${t("best")}<strong>${b ? b.toLocaleString() : "—"}</strong></span></button>`; }).join("");
 }
 $("lvs").onclick = e => { const b = e.target.closest("[data-lv]"); if (b) soloStart(b.dataset.lv); };
-function soloStart(lv) { findVoice(); mode = "solo"; S = { lv, qs: makeQs(lv), i: 0, score: 0, streak: 0, best: 0, right: 0, miss: [], lock: false }; soloAsk(); }
+let missed = new Set(); try { missed = new Set(JSON.parse(store.get("nq-missed") || "[]")); } catch (e) {}
+const saveMissed = () => store.set("nq-missed", JSON.stringify([...missed].slice(-300)));
+function soloStart(lv) { findVoice(); mode = "solo"; store.set("nq-cls", myCls()); S = { lv, qs: makeQs(lv), i: 0, score: 0, streak: 0, best: 0, right: 0, miss: [], over: 0, lock: false }; soloAsk(); }
 function soloAsk() {
   const it = S.qs[S.i]; S.lock = false;
   show("s-q", () => { drawQ(it.q); $("qcnt").textContent = `${t("q")} ${num(S.i + 1)} / ${num(S.qs.length)}`; $("qsub").textContent = S.streak >= 2 ? t("streak", { n: num(S.streak) }) : ""; });
@@ -395,7 +406,9 @@ function soloAsk() {
 function soloAnswer(i) {
   if (S.lock) return; S.lock = true; clearInterval(tick);
   const it = S.qs[S.i], ok = i === it.a; let gain = 0;
-  if (ok) { S.streak++; S.right++; gain = points((performance.now() - S.t0) / 1000, S.streak); S.score += gain; } else { S.streak = 0; S.miss.push(it); }
+  const wkey = it.ja + "=" + it.mean;
+  if (ok) { S.streak++; S.right++; gain = points((performance.now() - S.t0) / 1000, S.streak); S.score += gain; if (missed.delete(wkey)) S.over++; } else { S.streak = 0; S.miss.push(it); missed.add(wkey); }
+  saveMissed();
   S.best = Math.max(S.best, S.streak);
   markOpts(it.a, i); beep(ok); stopBGM(.3);
   $("fb").className = "on " + (ok ? "good" : "bad");
@@ -409,8 +422,8 @@ function soloEnd() {
   if (isNew) store.set(key, String(S.score));
   $("s-end").classList.remove("dark");
   S.saved = null;
-  fetch("/api/solo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pid, name: myName(), av: myAv, lv: S.lv, score: S.score, correct: S.right }) })
-    .then(r => r.json()).then(d => { S.saved = d.ok ? { ok: true, plays: d.me.plays.v } : { ok: false }; redraw(); })
+  fetch("/api/solo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pid, name: myName(), av: myAv, cls: myCls(), lv: S.lv, score: S.score, correct: S.right, overcome: S.over }) })
+    .then(r => r.json()).then(d => { S.saved = d.ok ? { ok: true, plays: d.plays } : { ok: false }; redraw(); })
     .catch(() => { S.saved = { ok: false }; redraw(); });
   setTimeout(() => playBGM("result"), 400);
   if (pct >= .6) setTimeout(() => confetti(pct >= .9 ? 160 : 70), 300);
@@ -418,7 +431,7 @@ function soloEnd() {
     $("eh").textContent = pct >= .9 ? t("resA") : pct >= .6 ? t("resB") : t("resC");
     $("ebody").innerHTML = `<div class="medal">${num(S.right)}/${num(n)}</div><div class="stars">${"★".repeat(pct >= .9 ? 3 : pct >= .6 ? 2 : pct >= .3 ? 1 : 0).padEnd(3, "☆")}</div>
       <div style="font-size:22px;font-weight:800">${S.score.toLocaleString()} ${t("pts")}${isNew ? " · " + t("newBest") : ""}</div>
-      <div style="opacity:.75">${t("maxStreak")} ${num(S.best)}</div>
+      <div style="opacity:.75">${t("maxStreak")} ${num(S.best)}</div>${S.over ? `<div style="font-weight:800;color:#1f9e5a;margin-top:6px">💪 ${t("overDone", { n: num(S.over) })}</div>` : ""}
       ${S.miss.length ? `<div class="miss"><div class="lbl" style="margin-bottom:6px">${t("review")}</div><ul>${S.miss.map(m => `<li><b class="jp">${esc(m.ja)}</b><span>${esc(m.mean)}</span></li>`).join("")}</ul></div>` : ""}`;
     $("ebtns").innerHTML = `<div class="lbl" id="eSaved">${S.saved ? (S.saved.ok ? t("saved") + " · " + t("playN", { n: num(S.saved.plays) }) : t("saveFail")) : "…"}</div><button class="btn" id="eAgain">${t("again")}</button><button class="btn gray" id="eRank">${t("seeRank")}</button><button class="btn gray" id="eHome">${t("home")}</button>`;
     $("eAgain").onclick = () => soloStart(S.lv); $("eHome").onclick = goHome; $("eRank").onclick = () => openRank(S.lv);
@@ -426,30 +439,39 @@ function soloEnd() {
 }
 
 /* ===== 個人ランキング ===== */
-const RK = [["plays", "rkPlays", "uTimes"], ["correct", "rkCorrect", "uQ"], ["best", "rkBest", "pts"], ["streak", "rkStreak", "uDays"]];
-let rkType = "plays", rkLv = "g8", rkData = null, rkReq = 0;
+// [キー, 見出し, 単位, 今週の表があるか]
+const RK = [["plays","rkPlays","uTimes",1],["correct","rkCorrect","uQ",1],["best","rkBest","pts",1],["acc","rkAcc","%",0],["overcome","rkOver","uWords",1],["streak","rkStreak","uDays",0],["class","rkClass","uQ",1]];
+let rkType = "plays", rkLv = "g8", rkPer = "week", rkData = null, rkReq = 0;
 $("goRank").onclick = () => openRank();
 $("rkBack").onclick = goHome;
 function openRank(lv) { if (lv) { rkType = "best"; rkLv = lv; } show("s-rank", drawRank); loadRank(); }
 async function loadRank() {
   const type = rkType === "best" ? "best_" + rkLv : rkType, my = ++rkReq;
   rkData = null; drawRank();
-  try { const d = await (await fetch(`/api/rank?type=${type}&pid=${pid}`)).json(); if (my === rkReq) { rkData = d; drawRank(); } }
+  try { const d = await (await fetch(`/api/rank?type=${type}&period=${rkPer}&pid=${pid}`)).json(); if (my === rkReq) { rkData = d; drawRank(); } }
   catch (e) { if (my === rkReq) { rkData = { top: [], me: null, err: true }; drawRank(); } }
 }
 function drawRank() {
+  const cur = RK.find(r => r[0] === rkType), hasWeek = !!cur[3];
+  $("rkPer").classList.toggle("hide", !hasWeek);
+  $("rkPer").innerHTML = [["week","week"],["all","allTime"]].map(([k, lab]) => `<button class="${k === rkPer ? "on" : ""}" data-p="${k}">${t(lab)}</button>`).join("");
   $("rkTabs").innerHTML = RK.map(([k, lab]) => `<button class="${k === rkType ? "on" : ""}" data-k="${k}">${t(lab)}</button>`).join("");
   $("rkSub").classList.toggle("hide", rkType !== "best");
   $("rkSub").innerHTML = LVS.map(l => `<button class="${l.id === rkLv ? "on" : ""}" data-l="${l.id}">${esc(l[lang][0])}</button>`).join("");
-  const unit = t(RK.find(r => r[0] === rkType)[2]);
+  const notes = [rkType === "acc" ? t("accNote") : "", rkType === "class" ? t("clsNote") : "", hasWeek && rkPer === "week" ? t("weekNote") : ""].filter(Boolean);
+  $("rkNote").classList.toggle("hide", !notes.length); $("rkNote").textContent = notes.join(" · ");
+  const unit = cur[2] === "%" ? "%" : t(cur[2]);
+  const fmt = v => rkType === "acc" ? Number(v).toFixed(1) + "%" : Number(v).toLocaleString() + " " + unit;
   if (!rkData) { $("rkList").innerHTML = `<li><span class="nm">…</span></li>`; $("rkMine").classList.add("hide"); return; }
   $("rkList").innerHTML = rkData.top.length
-    ? rkData.top.map((p, i) => `<li class="${p.me ? "me" : ""}"><span class="n">${["🥇","🥈","🥉"][i] || num(i + 1)}</span><span>${esc(p.av)}</span><span class="nm">${esc(p.name)}</span><span class="v">${Number(p.v).toLocaleString()} ${unit}</span></li>`).join("")
+    ? rkData.top.map((p, i) => `<li class="${p.me ? "me" : ""}"><span class="n">${["🥇","🥈","🥉"][i] || num(i + 1)}</span><span>${rkType === "class" ? "🏫" : esc(p.av)}</span><span class="nm">${esc(p.name)}${rkType === "class" ? ` <small style="opacity:.6">(${t("members", { n: num(p.n) })})</small>` : ""}</span><span class="v">${fmt(p.v)}</span></li>`).join("")
     : `<li><span class="nm">${t(rkData.err ? "saveFail" : "noRec")}</span></li>`;
   const m = rkData.me;
   $("rkMine").classList.toggle("hide", !m);
-  if (m) $("rkMine").textContent = `${myAv} ${t("yourRank")}：${t("rank", { r: num(m.rank), t: num(rkData.total) })} · ${Number(m.v).toLocaleString()} ${unit}`;
+  $("rkMine").textContent = "";
+  if (m) $("rkMine").textContent = `${rkType === "class" ? "🏫 " + m.name : myAv} ${t("yourRank")}：${t("rank", { r: num(m.rank), t: num(rkData.total) })} · ${fmt(m.v)}`;
 }
+$("rkPer").onclick = e => { const b = e.target.closest("[data-p]"); if (b) { rkPer = b.dataset.p; loadRank(); } };
 $("rkTabs").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { rkType = b.dataset.k; loadRank(); } };
 $("rkSub").onclick = e => { const b = e.target.closest("[data-l]"); if (b) { rkLv = b.dataset.l; loadRank(); } };
 

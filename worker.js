@@ -194,10 +194,20 @@ export class Room {
 }
 
 // ===== 個人ランキング（一人用の記録）。1つのDurable Objectに全員分をSQLiteで保存 =====
-const BOARDS = ["plays", "correct", "best_g8", "best_g9", "best_g11", "streak"];
+// 全期間：players テーブル / 今週：weekly テーブル（月曜0時・カンボジア時間で切り替わる）
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-// カンボジア時間（UTC+7）での日付番号
-const dayNo = t => Math.floor((t + 7 * 3600e3) / 86400e3);
+const dayNo = t => Math.floor((t + 7 * 3600e3) / 86400e3);      // カンボジア時間（UTC+7）の日付番号
+const weekNo = t => Math.floor((dayNo(t) + 3) / 7);              // 月曜はじまりの週番号
+const cleanCls = s => String(s || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 8);
+// 種類ごとの「値」の計算式と、使えるテーブル
+const KINDS = {
+  plays:   { v: "plays", week: true },
+  correct: { v: "correct", week: true },
+  best_g8: { v: "best_g8", week: true }, best_g9: { v: "best_g9", week: true }, best_g11: { v: "best_g11", week: true },
+  overcome:{ v: "overcome", week: true },
+  acc:     { v: "ROUND(correct * 100.0 / (plays * 10), 1)", where: "plays >= 10", week: false },
+  streak:  { v: "streak", where: "last_day >= :yday", week: false },
+};
 
 export class Board {
   constructor(state, env) {
@@ -207,54 +217,75 @@ export class Board {
       plays INTEGER DEFAULT 0, correct INTEGER DEFAULT 0,
       best_g8 INTEGER DEFAULT 0, best_g9 INTEGER DEFAULT 0, best_g11 INTEGER DEFAULT 0,
       streak INTEGER DEFAULT 0, last_day INTEGER DEFAULT 0, last_at INTEGER DEFAULT 0)`);
+    for (const c of ["cls TEXT DEFAULT ''", "overcome INTEGER DEFAULT 0"]) { try { this.sql.exec(`ALTER TABLE players ADD COLUMN ${c}`); } catch (e) {} }
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS weekly (
+      pid TEXT, wk INTEGER, name TEXT, av TEXT, cls TEXT DEFAULT '',
+      plays INTEGER DEFAULT 0, correct INTEGER DEFAULT 0, overcome INTEGER DEFAULT 0,
+      best_g8 INTEGER DEFAULT 0, best_g9 INTEGER DEFAULT 0, best_g11 INTEGER DEFAULT 0,
+      PRIMARY KEY (pid, wk))`);
   }
+  one(q, ...a) { return [...this.sql.exec(q, ...a)][0]; }
+  all(q, ...a) { return [...this.sql.exec(q, ...a)]; }
+
   async fetch(req) {
     const url = new URL(req.url);
-    if (url.pathname === "/api/solo" && req.method === "POST") {
-      let b; try { b = await req.json(); } catch (e) { return json({ e: "bad" }, 400); }
-      const pid = typeof b.pid === "string" && /^[a-z0-9]{8,40}$/i.test(b.pid) ? b.pid : null;
-      const name = cleanName(b.name), av = AV.includes(b.av) ? b.av : AV[0];
-      const lv = LVS.some(l => l.id === b.lv) ? b.lv : null;
-      const correct = Number.isInteger(b.correct) ? b.correct : -1, score = Number.isInteger(b.score) ? b.score : -1;
-      // ありえない記録は受け付けない（10問・1問最大1500点）
-      if (!pid || !name || !lv || correct < 0 || correct > 10 || score < 0 || score > correct * 1500) return json({ e: "bad" }, 400);
-      const now = Date.now(), today = dayNo(now);
-      const row = [...this.sql.exec("SELECT * FROM players WHERE pid = ?", pid)][0];
-      if (row && now - row.last_at < 8000) return json({ e: "fast" }, 429);   // 連打・不正送信よけ
-      const streak = !row ? 1 : row.last_day === today ? row.streak : row.last_day === today - 1 ? row.streak + 1 : 1;
-      const col = "best_" + lv;
-      if (!row) {
-        this.sql.exec(`INSERT INTO players (pid,name,av,plays,correct,${col},streak,last_day,last_at) VALUES (?,?,?,?,?,?,?,?,?)`, pid, name, av, 1, correct, score, streak, today, now);
-      } else {
-        this.sql.exec(`UPDATE players SET name=?, av=?, plays=plays+1, correct=correct+?, ${col}=MAX(${col}, ?), streak=?, last_day=?, last_at=? WHERE pid=?`, name, av, correct, score, streak, today, now, pid);
-      }
-      const me = [...this.sql.exec("SELECT * FROM players WHERE pid = ?", pid)][0];
-      return json({ ok: true, me: this.mine(me) });
-    }
-    if (url.pathname === "/api/rank") {
-      const type = BOARDS.includes(url.searchParams.get("type")) ? url.searchParams.get("type") : "plays";
-      const pid = url.searchParams.get("pid") || "";
-      // 連続日数は「今日か昨日まで続いている人」だけ数える
-      const live = type === "streak" ? ` AND last_day >= ${dayNo(Date.now()) - 1}` : "";
-      const top = [...this.sql.exec(`SELECT pid, name, av, ${type} AS v FROM players WHERE ${type} > 0${live} ORDER BY ${type} DESC, last_at ASC LIMIT 20`)]
-        .map(r => ({ name: r.name, av: r.av, v: r.v, me: r.pid === pid }));
-      const meRow = [...this.sql.exec(`SELECT ${type} AS v, last_day FROM players WHERE pid = ?`, pid)][0];
-      let me = null;
-      if (meRow && meRow.v > 0 && !(type === "streak" && meRow.last_day < dayNo(Date.now()) - 1)) {
-        const above = [...this.sql.exec(`SELECT COUNT(*) AS n FROM players WHERE ${type} > ?${live}`, meRow.v)][0].n;
-        me = { rank: above + 1, v: meRow.v };
-      }
-      const total = [...this.sql.exec(`SELECT COUNT(*) AS n FROM players WHERE ${type} > 0${live}`)][0].n;
-      return json({ type, top, me, total });
-    }
+    if (url.pathname === "/api/solo" && req.method === "POST") return this.submit(req);
+    if (url.pathname === "/api/rank") return this.rank(url);
     return json({ e: "notfound" }, 404);
   }
-  mine(r) {
-    const out = {};
-    for (const t of BOARDS) {
-      const v = r[t] || 0;
-      out[t] = { v, rank: v > 0 ? [...this.sql.exec(`SELECT COUNT(*) AS n FROM players WHERE ${t} > ?`, v)][0].n + 1 : null };
+
+  async submit(req) {
+    let b; try { b = await req.json(); } catch (e) { return json({ e: "bad" }, 400); }
+    const pid = typeof b.pid === "string" && /^[a-z0-9]{8,40}$/i.test(b.pid) ? b.pid : null;
+    const name = cleanName(b.name), av = AV.includes(b.av) ? b.av : AV[0], cls = cleanCls(b.cls);
+    const lv = LVS.some(l => l.id === b.lv) ? b.lv : null;
+    const correct = Number.isInteger(b.correct) ? b.correct : -1, score = Number.isInteger(b.score) ? b.score : -1;
+    const over = Number.isInteger(b.overcome) ? b.overcome : 0;
+    // ありえない記録は受け付けない（10問・1問最大1500点）
+    if (!pid || !name || !lv || correct < 0 || correct > 10 || score < 0 || score > correct * 1500 || over < 0 || over > correct) return json({ e: "bad" }, 400);
+    const now = Date.now(), today = dayNo(now), wk = weekNo(now), col = "best_" + lv;
+    const row = this.one("SELECT * FROM players WHERE pid = ?", pid);
+    if (row && now - row.last_at < 8000) return json({ e: "fast" }, 429);
+    const streak = !row ? 1 : row.last_day === today ? row.streak : row.last_day === today - 1 ? row.streak + 1 : 1;
+    if (!row) this.sql.exec(`INSERT INTO players (pid,name,av,cls,plays,correct,overcome,${col},streak,last_day,last_at) VALUES (?,?,?,?,1,?,?,?,?,?,?)`, pid, name, av, cls, correct, over, score, streak, today, now);
+    else this.sql.exec(`UPDATE players SET name=?, av=?, cls=?, plays=plays+1, correct=correct+?, overcome=overcome+?, ${col}=MAX(${col}, ?), streak=?, last_day=?, last_at=? WHERE pid=?`, name, av, cls, correct, over, score, streak, today, now, pid);
+    this.sql.exec(`INSERT INTO weekly (pid,wk,name,av,cls,plays,correct,overcome,${col}) VALUES (?,?,?,?,?,1,?,?,?)
+      ON CONFLICT(pid,wk) DO UPDATE SET name=excluded.name, av=excluded.av, cls=excluded.cls, plays=plays+1, correct=correct+excluded.correct, overcome=overcome+excluded.overcome, ${col}=MAX(${col}, excluded.${col})`,
+      pid, wk, name, av, cls, correct, over, score);
+    const me = this.one("SELECT plays FROM players WHERE pid = ?", pid);
+    return json({ ok: true, plays: me.plays });
+  }
+
+  rank(url) {
+    const type = url.searchParams.get("type") || "plays", pid = url.searchParams.get("pid") || "";
+    const now = Date.now(), wk = weekNo(now), yday = dayNo(now) - 1;
+    let week = url.searchParams.get("period") === "week";
+    if (type === "class") {
+      const tbl = week ? "weekly" : "players", w = week ? `AND wk = ${wk}` : "";
+      const top = this.all(`SELECT cls, SUM(correct) AS v, COUNT(*) AS n FROM ${tbl} WHERE cls <> '' ${w} GROUP BY cls HAVING v > 0 ORDER BY v DESC LIMIT 20`);
+      const mine = this.one("SELECT cls FROM players WHERE pid = ?", pid);
+      const myCls = mine && mine.cls || "";
+      let me = null;
+      if (myCls) {
+        const mv = this.one(`SELECT SUM(correct) AS v, COUNT(*) AS n FROM ${tbl} WHERE cls = ? ${w}`, myCls);
+        if (mv && mv.v > 0) {
+          const above = this.one(`SELECT COUNT(*) AS n FROM (SELECT cls, SUM(correct) AS v FROM ${tbl} WHERE cls <> '' ${w} GROUP BY cls) WHERE v > ?`, mv.v).n;
+          me = { rank: above + 1, v: mv.v, name: myCls };
+        }
+      }
+      const total = this.one(`SELECT COUNT(*) AS n FROM (SELECT cls FROM ${tbl} WHERE cls <> '' ${w} GROUP BY cls HAVING SUM(correct) > 0)`).n;
+      return json({ type, week, top: top.map(r => ({ name: r.cls, n: r.n, v: r.v, me: r.cls === myCls })), me, total });
     }
-    return out;
+    const K = KINDS[type]; if (!K) return json({ e: "bad" }, 400);
+    if (!K.week) week = false;
+    const tbl = week ? "weekly" : "players";
+    const conds = [`(${K.v}) > 0`]; if (week) conds.push(`wk = ${wk}`); if (K.where) conds.push(K.where.replace(":yday", String(yday)));
+    const where = conds.join(" AND ");
+    const top = this.all(`SELECT pid, name, av, (${K.v}) AS v FROM ${tbl} WHERE ${where} ORDER BY v DESC, plays DESC LIMIT 20`)
+      .map(r => ({ name: r.name, av: r.av, v: r.v, me: r.pid === pid }));
+    const mr = this.one(`SELECT (${K.v}) AS v FROM ${tbl} WHERE pid = ? AND ${where}`, pid);
+    const me = mr ? { rank: this.one(`SELECT COUNT(*) AS n FROM ${tbl} WHERE ${where} AND (${K.v}) > ?`, mr.v).n + 1, v: mr.v } : null;
+    const total = this.one(`SELECT COUNT(*) AS n FROM ${tbl} WHERE ${where}`).n;
+    return json({ type, week, top, me, total });
   }
 }
