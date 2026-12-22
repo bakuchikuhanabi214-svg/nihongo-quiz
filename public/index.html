@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>にほんごクイズ</title>
-<meta name="description" content="にほんごクイズ — ひらがな・あいさつ・JLPT N5 をクイズで覚える。一人でも、友だちと最大30人のルーム対戦でも遊べる。">
+<meta name="description" content="にほんごクイズ — ひらがな・あいさつ・JLPT N5 をクイズで覚える。一人でも、友だちと最大50人のルーム対戦でも遊べる。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -248,7 +248,7 @@ import { makeQs, LIMIT, MAXP, AV, LVS, points } from "./qdata.js";
 const I = {
   km: {
     tag:"ហ្គេមសំណួរភាសាជប៉ុន", namePh:"ឈ្មោះរបស់អ្នក", pickChar:"ជ្រើសរើសតួអង្គ",
-    solo:"លេងម្នាក់ឯង", create:"បង្កើតបន្ទប់ (ដល់ ៣០ នាក់)", codePh:"លេខកូដបន្ទប់", join:"ចូល",
+    solo:"លេងម្នាក់ឯង", create:"បង្កើតបន្ទប់ (ដល់ ៥០ នាក់)", codePh:"លេខកូដបន្ទប់", join:"ចូល",
     chooseLv:"ជ្រើសរើសថ្នាក់", best:"ពិន្ទុខ្ពស់", room:"បន្ទប់", share:"ចែករំលែក", tellCode:"ប្រាប់លេខកូដនេះទៅមិត្តភក្តិ",
     people:"នាក់", start:"ចាប់ផ្តើម", waitOwner:"កំពុងរង់ចាំម្ចាស់បន្ទប់ចាប់ផ្តើម...", owner:"ម្ចាស់បន្ទប់",
     q:"សំណួរ", next:"បន្ទាប់ →", correct:"ត្រឹមត្រូវ! 🎉", wrong:"មិនត្រឹមត្រូវ", timeup:"អស់ម៉ោង! ⏰", answer:"ចម្លើយត្រឹមត្រូវ៖",
@@ -256,7 +256,7 @@ const I = {
     rank:"លំដាប់ទី {r} / {t}", pts:"ពិន្ទុ", nextSoon:"សំណួរបន្ទាប់នឹងចាប់ផ្តើមឆាប់ៗ", lastSoon:"លទ្ធផលចុងក្រោយនឹងបង្ហាញឆាប់ៗ",
     final:"🏆 លទ្ធផលចុងក្រោយ", again:"លេងម្តងទៀត", toLobby:"ត្រឡប់ទៅបន្ទប់", home:"ទំព័រដើម", waitAgain:"រង់ចាំម្ចាស់បន្ទប់...",
     resA:"អស្ចារ្យណាស់!", resB:"ល្អណាស់!", resC:"ព្យាយាមទៀត!", review:"រំលឹកចម្លើយដែលខុស", maxStreak:"ត្រូវជាប់គ្នា", newBest:"ពិន្ទុខ្ពស់ថ្មី!",
-    needName:"សូមបញ្ចូលឈ្មោះ", needCode:"សូមបញ្ចូលលេខកូដ ៥ ខ្ទង់", notfound:"រកមិនឃើញបន្ទប់នេះទេ", full:"បន្ទប់ពេញហើយ (៣០ នាក់)",
+    needName:"សូមបញ្ចូលឈ្មោះ", needCode:"សូមបញ្ចូលលេខកូដ ៥ ខ្ទង់", notfound:"រកមិនឃើញបន្ទប់នេះទេ", full:"បន្ទប់ពេញហើយ (៥០ នាក់)",
     conn:"កំពុងភ្ជាប់...", lost:"ការតភ្ជាប់ដាច់ — កំពុងភ្ជាប់ម្តងទៀត", copied:"បានចម្លងតំណ!", quitQ:"ចាកចេញពីហ្គេម?",
     week:"សប្តាហ៍នេះ", allTime:"គ្រប់ពេល", weekNote:"កំណត់ឡើងវិញរៀងរាល់ថ្ងៃច័ន្ទ", rkAcc:"អត្រាឆ្លើយត្រូវ", accNote:"សម្រាប់អ្នកដែលលេង ១០ ដងឡើងទៅ", rkOver:"ពាក្យខុសដែលកែត្រូវ", uWords:"ពាក្យ", overDone:"បានកែពាក្យដែលធ្លាប់ខុស {n} ពាក្យ!",
     rankBtn:"🏆 ចំណាត់ថ្នាក់", rkPlays:"ចំនួនដងលេង", rkCorrect:"ចម្លើយត្រូវសរុប", rkBest:"ពិន្ទុខ្ពស់បំផុត", rkStreak:"ថ្ងៃលេងជាប់គ្នា", uTimes:"ដង", uQ:"សំណួរ", uDays:"ថ្ងៃ", yourRank:"ចំណាត់ថ្នាក់របស់អ្នក", noRec:"មិនទាន់មានកំណត់ត្រា", saved:"បានរក្សាទុកកំណត់ត្រា!", playN:"លេងលើកទី {n}", seeRank:"មើលចំណាត់ថ្នាក់", saveFail:"មិនអាចរក្សាទុកកំណត់ត្រាបានទេ", ofTotal:"ក្នុងចំណោម {t} នាក់",
@@ -266,7 +266,7 @@ const I = {
   },
   ja: {
     tag:"にほんごをクイズで覚えよう", namePh:"なまえ", pickChar:"キャラをえらぶ",
-    solo:"ひとりで遊ぶ", create:"部屋をつくる（30人まで）", codePh:"部屋の番号", join:"入る",
+    solo:"ひとりで遊ぶ", create:"部屋をつくる（50人まで）", codePh:"部屋の番号", join:"入る",
     chooseLv:"レベルをえらぶ", best:"ベスト", room:"部屋", share:"共有", tellCode:"この番号を友だちに教えよう",
     people:"人", start:"スタート", waitOwner:"部屋をつくった人のスタートを待っています…", owner:"部屋主",
     q:"問題", next:"つぎへ →", correct:"正解！ 🎉", wrong:"ざんねん", timeup:"時間切れ！ ⏰", answer:"正解：",
@@ -274,7 +274,7 @@ const I = {
     rank:"{t}人中 {r}位", pts:"点", nextSoon:"まもなく次の問題", lastSoon:"まもなく結果発表",
     final:"🏆 最終結果", again:"もう一回", toLobby:"部屋にもどる", home:"ホーム", waitAgain:"部屋主を待っています…",
     resA:"かんぺき！", resB:"よくできました！", resC:"もう一回がんばろう！", review:"まちがえた問題", maxStreak:"最大連続", newBest:"ベスト更新！",
-    needName:"なまえを入れてね", needCode:"5けたの番号を入れてね", notfound:"その部屋は見つかりません", full:"満員です（30人）",
+    needName:"なまえを入れてね", needCode:"5けたの番号を入れてね", notfound:"その部屋は見つかりません", full:"満員です（50人）",
     conn:"接続中…", lost:"接続が切れました。つなぎ直しています", copied:"リンクをコピーしました", quitQ:"ゲームをやめますか？",
     week:"今週", allTime:"全期間", weekNote:"毎週月曜日にリセット", rkAcc:"正答率", accNote:"10回以上遊んだ人だけ", rkOver:"苦手克服", uWords:"語", overDone:"前にまちがえた {n} 語を克服！",
     rankBtn:"🏆 ランキング", rkPlays:"プレイ回数", rkCorrect:"正解数（累計）", rkBest:"ベストスコア", rkStreak:"連続プレイ日数", uTimes:"回", uQ:"問", uDays:"日", yourRank:"あなたの順位", noRec:"まだ記録がありません", saved:"記録しました！", playN:"{n}回目のプレイ", seeRank:"ランキングを見る", saveFail:"記録を保存できませんでした", ofTotal:"{t}人中",

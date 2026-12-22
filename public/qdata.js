@@ -3,7 +3,7 @@
 
 export const LIMIT = 20;      // 1問の制限時間（秒）
 export const NQ = 10;         // 1試合の問題数
-export const MAXP = 30;       // 1部屋の最大人数
+export const MAXP = 50;       // 1部屋の最大人数
 export const AV = ["🐱","🐶","🐼","🐸","🐵","🦊","🐯","🐰","🐻","🐨","🐷","🐔","🐧","🦄","🐙","🐲"];
 
 export const LVS = [
