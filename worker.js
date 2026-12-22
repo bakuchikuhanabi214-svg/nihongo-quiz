@@ -14,6 +14,9 @@ export default {
       if (!CODE.test(code)) return new Response("bad room", { status: 400 });
       return env.ROOM.get(env.ROOM.idFromName(code)).fetch(req);
     }
+    if (url.pathname === "/api/solo" || url.pathname === "/api/rank") {
+      return env.BOARD.get(env.BOARD.idFromName("global")).fetch(req);
+    }
     return env.ASSETS.fetch(req);
   },
 };
@@ -187,5 +190,71 @@ export class Room {
   sendEnd(p) {
     const rows = this.ranking();
     this.send(p.ws, { t: "end", top5: this.top5(rows), rank: rows.indexOf(p) + 1, total: rows.length, score: p.score });
+  }
+}
+
+// ===== 個人ランキング（一人用の記録）。1つのDurable Objectに全員分をSQLiteで保存 =====
+const BOARDS = ["plays", "correct", "best_g8", "best_g9", "best_g11", "streak"];
+const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+// カンボジア時間（UTC+7）での日付番号
+const dayNo = t => Math.floor((t + 7 * 3600e3) / 86400e3);
+
+export class Board {
+  constructor(state, env) {
+    this.sql = state.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
+      pid TEXT PRIMARY KEY, name TEXT, av TEXT,
+      plays INTEGER DEFAULT 0, correct INTEGER DEFAULT 0,
+      best_g8 INTEGER DEFAULT 0, best_g9 INTEGER DEFAULT 0, best_g11 INTEGER DEFAULT 0,
+      streak INTEGER DEFAULT 0, last_day INTEGER DEFAULT 0, last_at INTEGER DEFAULT 0)`);
+  }
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === "/api/solo" && req.method === "POST") {
+      let b; try { b = await req.json(); } catch (e) { return json({ e: "bad" }, 400); }
+      const pid = typeof b.pid === "string" && /^[a-z0-9]{8,40}$/i.test(b.pid) ? b.pid : null;
+      const name = cleanName(b.name), av = AV.includes(b.av) ? b.av : AV[0];
+      const lv = LVS.some(l => l.id === b.lv) ? b.lv : null;
+      const correct = Number.isInteger(b.correct) ? b.correct : -1, score = Number.isInteger(b.score) ? b.score : -1;
+      // ありえない記録は受け付けない（10問・1問最大1500点）
+      if (!pid || !name || !lv || correct < 0 || correct > 10 || score < 0 || score > correct * 1500) return json({ e: "bad" }, 400);
+      const now = Date.now(), today = dayNo(now);
+      const row = [...this.sql.exec("SELECT * FROM players WHERE pid = ?", pid)][0];
+      if (row && now - row.last_at < 8000) return json({ e: "fast" }, 429);   // 連打・不正送信よけ
+      const streak = !row ? 1 : row.last_day === today ? row.streak : row.last_day === today - 1 ? row.streak + 1 : 1;
+      const col = "best_" + lv;
+      if (!row) {
+        this.sql.exec(`INSERT INTO players (pid,name,av,plays,correct,${col},streak,last_day,last_at) VALUES (?,?,?,?,?,?,?,?,?)`, pid, name, av, 1, correct, score, streak, today, now);
+      } else {
+        this.sql.exec(`UPDATE players SET name=?, av=?, plays=plays+1, correct=correct+?, ${col}=MAX(${col}, ?), streak=?, last_day=?, last_at=? WHERE pid=?`, name, av, correct, score, streak, today, now, pid);
+      }
+      const me = [...this.sql.exec("SELECT * FROM players WHERE pid = ?", pid)][0];
+      return json({ ok: true, me: this.mine(me) });
+    }
+    if (url.pathname === "/api/rank") {
+      const type = BOARDS.includes(url.searchParams.get("type")) ? url.searchParams.get("type") : "plays";
+      const pid = url.searchParams.get("pid") || "";
+      // 連続日数は「今日か昨日まで続いている人」だけ数える
+      const live = type === "streak" ? ` AND last_day >= ${dayNo(Date.now()) - 1}` : "";
+      const top = [...this.sql.exec(`SELECT pid, name, av, ${type} AS v FROM players WHERE ${type} > 0${live} ORDER BY ${type} DESC, last_at ASC LIMIT 20`)]
+        .map(r => ({ name: r.name, av: r.av, v: r.v, me: r.pid === pid }));
+      const meRow = [...this.sql.exec(`SELECT ${type} AS v, last_day FROM players WHERE pid = ?`, pid)][0];
+      let me = null;
+      if (meRow && meRow.v > 0 && !(type === "streak" && meRow.last_day < dayNo(Date.now()) - 1)) {
+        const above = [...this.sql.exec(`SELECT COUNT(*) AS n FROM players WHERE ${type} > ?${live}`, meRow.v)][0].n;
+        me = { rank: above + 1, v: meRow.v };
+      }
+      const total = [...this.sql.exec(`SELECT COUNT(*) AS n FROM players WHERE ${type} > 0${live}`)][0].n;
+      return json({ type, top, me, total });
+    }
+    return json({ e: "notfound" }, 404);
+  }
+  mine(r) {
+    const out = {};
+    for (const t of BOARDS) {
+      const v = r[t] || 0;
+      out[t] = { v, rank: v > 0 ? [...this.sql.exec(`SELECT COUNT(*) AS n FROM players WHERE ${t} > ?`, v)][0].n + 1 : null };
+    }
+    return out;
   }
 }

@@ -57,6 +57,7 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
   </div>
   <div class="modes">
     <button class="btn" id="goSolo" data-i="solo"></button>
+    <button class="btn gray" id="goRank" data-i="rankBtn"></button>
     <button class="btn blue" id="goCreate" data-i="create"></button>
     <div class="joinrow"><input id="code" inputmode="numeric" maxlength="5" data-ph="codePh" autocomplete="off"><button class="btn gray sm" id="goJoin" data-i="join"></button></div>
     <div class="err" id="herr"></div>
@@ -97,6 +98,27 @@ input{width:100%;min-height:56px;border:3px solid var(--line);border-radius:16px
     <button class="btn" id="lstart" style="margin-top:16px" data-i="start"></button>
   </div>
   <div id="guestBox" class="hide"><div class="wait" id="lvShow"></div><div class="wait" data-i="waitOwner"></div></div>
+</section>
+
+<!-- 個人ランキング -->
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0 6px;padding-bottom:4px}
+.tabs button{flex:none;border-radius:999px;background:var(--soft);padding:0 14px;min-height:40px;font-weight:700;font-size:15px}
+.tabs button.on{background:var(--ink);color:#fff}
+.sub button{min-height:34px;font-size:14px}.sub button.on{background:var(--red)}
+.rk{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.rk li{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:800}
+.rk li .n{width:2.2em;text-align:center;font-size:18px}.rk li .nm{flex:1;overflow-wrap:anywhere}.rk li .v{font-size:18px}
+.rk li:nth-child(1){background:#fff1c2}.rk li:nth-child(2){background:#eef0f3}.rk li:nth-child(3){background:#f8e1cf}
+.rk li.me{outline:3px solid var(--red)}
+.mine{margin-top:12px;background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;font-weight:800;text-align:center}
+</style>
+<section class="scr hide" id="s-rank">
+  <div class="top"><button class="btn gray sm" id="rkBack">←</button><div class="grow" data-i="rankBtn"></div></div>
+  <div class="tabs" id="rkTabs"></div>
+  <div class="tabs sub hide" id="rkSub"></div>
+  <ol class="rk" id="rkList"></ol>
+  <div class="mine hide" id="rkMine"></div>
 </section>
 
 <!-- 問題 -->
@@ -233,6 +255,7 @@ const I = {
     resA:"អស្ចារ្យណាស់!", resB:"ល្អណាស់!", resC:"ព្យាយាមទៀត!", review:"រំលឹកចម្លើយដែលខុស", maxStreak:"ត្រូវជាប់គ្នា", newBest:"ពិន្ទុខ្ពស់ថ្មី!",
     needName:"សូមបញ្ចូលឈ្មោះ", needCode:"សូមបញ្ចូលលេខកូដ ៥ ខ្ទង់", notfound:"រកមិនឃើញបន្ទប់នេះទេ", full:"បន្ទប់ពេញហើយ (៣០ នាក់)",
     conn:"កំពុងភ្ជាប់...", lost:"ការតភ្ជាប់ដាច់ — កំពុងភ្ជាប់ម្តងទៀត", copied:"បានចម្លងតំណ!", quitQ:"ចាកចេញពីហ្គេម?",
+    rankBtn:"🏆 ចំណាត់ថ្នាក់", rkPlays:"ចំនួនដងលេង", rkCorrect:"ចម្លើយត្រូវសរុប", rkBest:"ពិន្ទុខ្ពស់បំផុត", rkStreak:"ថ្ងៃលេងជាប់គ្នា", uTimes:"ដង", uQ:"សំណួរ", uDays:"ថ្ងៃ", yourRank:"ចំណាត់ថ្នាក់របស់អ្នក", noRec:"មិនទាន់មានកំណត់ត្រា", saved:"បានរក្សាទុកកំណត់ត្រា!", playN:"លេងលើកទី {n}", seeRank:"មើលចំណាត់ថ្នាក់", saveFail:"មិនអាចរក្សាទុកកំណត់ត្រាបានទេ", ofTotal:"ក្នុងចំណោម {t} នាក់",
     announce:"🥁 ប្រកាសលទ្ធផល!", place:"លំដាប់ទី {n} គឺ...", winner:"🎉 ជើងឯក!", you:"អ្នក", skip:"រំលង ⏭",
     k2r:"តើអក្សរនេះអានថាដូចម្តេច?", r2k:"តើអក្សរមួយណាអានដូច្នេះ?", j2m:"តើពាក្យនេះមានន័យថាអ្វី?", m2j:"តើភាសាជប៉ុននិយាយថាដូចម្តេច?",
     kr:"តើអក្សរកាន់ជិនេះអានថាដូចម្តេច?", km:"តើពាក្យនេះមានន័យថាអ្វី?", g:"ជ្រើសរើសពាក្យដែលត្រូវដាក់ក្នុងចន្លោះ", listen:"ស្តាប់"
@@ -249,6 +272,7 @@ const I = {
     resA:"かんぺき！", resB:"よくできました！", resC:"もう一回がんばろう！", review:"まちがえた問題", maxStreak:"最大連続", newBest:"ベスト更新！",
     needName:"なまえを入れてね", needCode:"5けたの番号を入れてね", notfound:"その部屋は見つかりません", full:"満員です（30人）",
     conn:"接続中…", lost:"接続が切れました。つなぎ直しています", copied:"リンクをコピーしました", quitQ:"ゲームをやめますか？",
+    rankBtn:"🏆 ランキング", rkPlays:"プレイ回数", rkCorrect:"正解数（累計）", rkBest:"ベストスコア", rkStreak:"連続プレイ日数", uTimes:"回", uQ:"問", uDays:"日", yourRank:"あなたの順位", noRec:"まだ記録がありません", saved:"記録しました！", playN:"{n}回目のプレイ", seeRank:"ランキングを見る", saveFail:"記録を保存できませんでした", ofTotal:"{t}人中",
     announce:"🥁 結果発表！", place:"第{n}位は…", winner:"🎉 優勝！", you:"あなた", skip:"スキップ ⏭",
     k2r:"この文字の読み方は？", r2k:"この読み方の文字はどれ？", j2m:"このことばの意味は？", m2j:"日本語でなんと言う？",
     kr:"この漢字の読み方は？", km:"このことばの意味は？", g:"（　）に入ることばはどれ？", listen:"きく"
@@ -271,8 +295,8 @@ function applyLang() {
 }
 $("langBtn").onclick = () => { lang = lang === "km" ? "ja" : "km"; store.set("nq-lang", lang); applyLang(); };
 
-const SCR = ["s-home","s-lv","s-lobby","s-q","s-rev","s-end"];
-function show(id, rd = () => {}) { if (id !== "s-end" && typeof clearConfetti === "function") clearConfetti(); SCR.forEach(s => $(s).classList.toggle("hide", s !== id)); const tr = { "s-home": "lobby", "s-lv": "lobby", "s-lobby": "lobby", "s-q": "question" }[id]; if (tr) playBGM(tr); else if (id === "s-rev") stopBGM(.3); $("fb").className = ""; redraw = rd; rd(); scrollTo(0, 0); }
+const SCR = ["s-home","s-lv","s-lobby","s-q","s-rev","s-end","s-rank"];
+function show(id, rd = () => {}) { if (id !== "s-end" && typeof clearConfetti === "function") clearConfetti(); SCR.forEach(s => $(s).classList.toggle("hide", s !== id)); const tr = { "s-home": "lobby", "s-lv": "lobby", "s-lobby": "lobby", "s-q": "question", "s-rank": "lobby" }[id]; if (tr) playBGM(tr); else if (id === "s-rev") stopBGM(.3); $("fb").className = ""; redraw = rd; rd(); scrollTo(0, 0); }
 function toast(msg, ms = 1800) { const e = $("toast"); e.textContent = msg; e.classList.remove("hide"); clearTimeout(toast.h); if (ms) toast.h = setTimeout(() => e.classList.add("hide"), ms); }
 const hideToast = () => $("toast").classList.add("hide");
 
@@ -384,6 +408,10 @@ function soloEnd() {
   const n = S.qs.length, pct = S.right / n, key = "nq-best-" + S.lv, prev = +store.get(key) || 0, isNew = S.score > prev;
   if (isNew) store.set(key, String(S.score));
   $("s-end").classList.remove("dark");
+  S.saved = null;
+  fetch("/api/solo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pid, name: myName(), av: myAv, lv: S.lv, score: S.score, correct: S.right }) })
+    .then(r => r.json()).then(d => { S.saved = d.ok ? { ok: true, plays: d.me.plays.v } : { ok: false }; redraw(); })
+    .catch(() => { S.saved = { ok: false }; redraw(); });
   setTimeout(() => playBGM("result"), 400);
   if (pct >= .6) setTimeout(() => confetti(pct >= .9 ? 160 : 70), 300);
   show("s-end", () => {
@@ -392,10 +420,38 @@ function soloEnd() {
       <div style="font-size:22px;font-weight:800">${S.score.toLocaleString()} ${t("pts")}${isNew ? " · " + t("newBest") : ""}</div>
       <div style="opacity:.75">${t("maxStreak")} ${num(S.best)}</div>
       ${S.miss.length ? `<div class="miss"><div class="lbl" style="margin-bottom:6px">${t("review")}</div><ul>${S.miss.map(m => `<li><b class="jp">${esc(m.ja)}</b><span>${esc(m.mean)}</span></li>`).join("")}</ul></div>` : ""}`;
-    $("ebtns").innerHTML = `<button class="btn" id="eAgain">${t("again")}</button><button class="btn gray" id="eHome">${t("home")}</button>`;
-    $("eAgain").onclick = () => soloStart(S.lv); $("eHome").onclick = goHome;
+    $("ebtns").innerHTML = `<div class="lbl" id="eSaved">${S.saved ? (S.saved.ok ? t("saved") + " · " + t("playN", { n: num(S.saved.plays) }) : t("saveFail")) : "…"}</div><button class="btn" id="eAgain">${t("again")}</button><button class="btn gray" id="eRank">${t("seeRank")}</button><button class="btn gray" id="eHome">${t("home")}</button>`;
+    $("eAgain").onclick = () => soloStart(S.lv); $("eHome").onclick = goHome; $("eRank").onclick = () => openRank(S.lv);
   });
 }
+
+/* ===== 個人ランキング ===== */
+const RK = [["plays", "rkPlays", "uTimes"], ["correct", "rkCorrect", "uQ"], ["best", "rkBest", "pts"], ["streak", "rkStreak", "uDays"]];
+let rkType = "plays", rkLv = "g8", rkData = null, rkReq = 0;
+$("goRank").onclick = () => openRank();
+$("rkBack").onclick = goHome;
+function openRank(lv) { if (lv) { rkType = "best"; rkLv = lv; } show("s-rank", drawRank); loadRank(); }
+async function loadRank() {
+  const type = rkType === "best" ? "best_" + rkLv : rkType, my = ++rkReq;
+  rkData = null; drawRank();
+  try { const d = await (await fetch(`/api/rank?type=${type}&pid=${pid}`)).json(); if (my === rkReq) { rkData = d; drawRank(); } }
+  catch (e) { if (my === rkReq) { rkData = { top: [], me: null, err: true }; drawRank(); } }
+}
+function drawRank() {
+  $("rkTabs").innerHTML = RK.map(([k, lab]) => `<button class="${k === rkType ? "on" : ""}" data-k="${k}">${t(lab)}</button>`).join("");
+  $("rkSub").classList.toggle("hide", rkType !== "best");
+  $("rkSub").innerHTML = LVS.map(l => `<button class="${l.id === rkLv ? "on" : ""}" data-l="${l.id}">${esc(l[lang][0])}</button>`).join("");
+  const unit = t(RK.find(r => r[0] === rkType)[2]);
+  if (!rkData) { $("rkList").innerHTML = `<li><span class="nm">…</span></li>`; $("rkMine").classList.add("hide"); return; }
+  $("rkList").innerHTML = rkData.top.length
+    ? rkData.top.map((p, i) => `<li class="${p.me ? "me" : ""}"><span class="n">${["🥇","🥈","🥉"][i] || num(i + 1)}</span><span>${esc(p.av)}</span><span class="nm">${esc(p.name)}</span><span class="v">${Number(p.v).toLocaleString()} ${unit}</span></li>`).join("")
+    : `<li><span class="nm">${t(rkData.err ? "saveFail" : "noRec")}</span></li>`;
+  const m = rkData.me;
+  $("rkMine").classList.toggle("hide", !m);
+  if (m) $("rkMine").textContent = `${myAv} ${t("yourRank")}：${t("rank", { r: num(m.rank), t: num(rkData.total) })} · ${Number(m.v).toLocaleString()} ${unit}`;
+}
+$("rkTabs").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { rkType = b.dataset.k; loadRank(); } };
+$("rkSub").onclick = e => { const b = e.target.closest("[data-l]"); if (b) { rkLv = b.dataset.l; loadRank(); } };
 
 /* ===== ルーム対戦 ===== */
 let ws = null, R = null, retry = 0;
