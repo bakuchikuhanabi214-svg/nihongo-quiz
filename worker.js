@@ -222,6 +222,14 @@ export class Board {
       plays INTEGER DEFAULT 0, correct INTEGER DEFAULT 0, overcome INTEGER DEFAULT 0,
       best_g8 INTEGER DEFAULT 0, best_g9 INTEGER DEFAULT 0, best_g11 INTEGER DEFAULT 0,
       PRIMARY KEY (pid, wk))`);
+    // 一度だけ実行するリセット（RESET_TAG を変えてデプロイすると、ランキングが全部消える）
+    this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
+    const RESET_TAG = "2026-12-22";
+    const done = [...this.sql.exec("SELECT v FROM meta WHERE k = 'reset'")][0];
+    if (!done || done.v !== RESET_TAG) {
+      this.sql.exec("DELETE FROM players"); this.sql.exec("DELETE FROM weekly");
+      this.sql.exec("INSERT INTO meta (k, v) VALUES ('reset', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", RESET_TAG);
+    }
   }
   one(q, ...a) { return [...this.sql.exec(q, ...a)][0]; }
   all(q, ...a) { return [...this.sql.exec(q, ...a)]; }
