@@ -7,7 +7,8 @@ export const MAXP = 50;       // 1部屋の最大人数
 export const AV = ["🐱","🐶","🐼","🐸","🐵","🦊","🐯","🐰","🐻","🐨","🐷","🐔","🐧","🦄","🐙","🐲"];
 
 export const LVS = [
-  { id: "g8",  ic: "あ", c: "#e23c4a", km: ["ថ្នាក់ទី ៨", "អក្សរហ៊ីរ៉ាហ្គាណា (ひらがな)"], ja: ["8年生", "ひらがな"] },
+  { id: "g0",  ic: "あ", c: "#ff8a3d", km: ["កម្រិតដំបូងបំផុត", "អក្សរហ៊ីរ៉ាហ្គាណាតែប៉ុណ្ណោះ"], ja: ["超初級", "ひらがな1文字だけ"] },
+  { id: "g8",  ic: "ね", c: "#e23c4a", km: ["ថ្នាក់ទី ៨", "អក្សរហ៊ីរ៉ាហ្គាណា (ひらがな)"], ja: ["8年生", "ひらがな"] },
   { id: "g9",  ic: "こ", c: "#2f6fe0", km: ["ថ្នាក់ទី ៩–១០", "ពាក្យស្វាគមន៍ និងពាក្យមូលដ្ឋាន"], ja: ["9・10年生", "あいさつ・基本のことば"] },
   { id: "g11", ic: "日", c: "#1f9e5a", km: ["ថ្នាក់ទី ១១–១២", "JLPT N5 · កាន់ជិ និងវេយ្យាករណ៍"], ja: ["11・12年生", "JLPT N5・漢字と文法"] },
 ];
@@ -169,6 +170,15 @@ export function makeQs(lv) {
     km.forEach(v => { const o = pick4(W11, v, ["km"]); out.push({ q: { t: "km", m: v.k, s: v.k !== v.r ? v.r : "", st: "kanji", o: o.map(x => x.km), sm: 1, say: v.r }, a: o.indexOf(v), ja: v.k !== v.r ? `${v.k}（${v.r}）` : v.k, mean: v.km }); });
     sh(G11).slice(0, 4).forEach(g => { const o = sh(g.o); out.push({ q: { t: "g", m: g.s, st: "gram", o }, a: o.indexOf(g.a), ja: g.s.replace("＿", g.a), mean: "" }); });
     return sh(out);
+  }
+  // 超初級：ひらがな1文字だけ10問（読み→文字は形が似た字を入れず、やさしめ）
+  if (lv === "g0") {
+    return sh(HIRA).slice(0, NQ).map((h, i) => {
+      const o = pick4(HIRA, h, ["r", "k"]);
+      return i % 2 === 0
+        ? { q: { t: "k2r", m: h.k, st: "kana", o: o.map(x => x.r) }, a: o.indexOf(h), ja: h.k, mean: h.r }
+        : { q: { t: "r2k", m: "「 " + h.r + " 」", st: "mid", o: o.map(x => x.k), kn: 1 }, a: o.indexOf(h), ja: h.k, mean: h.r };
+    });
   }
   // 8年生：ひらがな1字の問題5問＋ひらがなの単語5問
   const out = [];

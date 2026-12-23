@@ -202,7 +202,7 @@ const weekNo = t => Math.floor((dayNo(t) + 3) / 7);              // 月曜はじ
 const KINDS = {
   plays:   { v: "plays", week: true },
   correct: { v: "correct", week: true },
-  best_g8: { v: "best_g8", week: true }, best_g9: { v: "best_g9", week: true }, best_g11: { v: "best_g11", week: true },
+  best_g0: { v: "best_g0", week: true }, best_g8: { v: "best_g8", week: true }, best_g9: { v: "best_g9", week: true }, best_g11: { v: "best_g11", week: true },
   overcome:{ v: "overcome", week: true },
   acc:     { v: "ROUND(correct * 100.0 / (plays * 10), 1)", where: "plays >= 10", week: false },
   streak:  { v: "streak", where: "last_day >= :yday", week: false },
@@ -216,12 +216,13 @@ export class Board {
       plays INTEGER DEFAULT 0, correct INTEGER DEFAULT 0,
       best_g8 INTEGER DEFAULT 0, best_g9 INTEGER DEFAULT 0, best_g11 INTEGER DEFAULT 0,
       streak INTEGER DEFAULT 0, last_day INTEGER DEFAULT 0, last_at INTEGER DEFAULT 0)`);
-    for (const c of ["cls TEXT DEFAULT ''", "overcome INTEGER DEFAULT 0"]) { try { this.sql.exec(`ALTER TABLE players ADD COLUMN ${c}`); } catch (e) {} }
+    for (const c of ["cls TEXT DEFAULT ''", "overcome INTEGER DEFAULT 0", "best_g0 INTEGER DEFAULT 0"]) { try { this.sql.exec(`ALTER TABLE players ADD COLUMN ${c}`); } catch (e) {} }
     this.sql.exec(`CREATE TABLE IF NOT EXISTS weekly (
       pid TEXT, wk INTEGER, name TEXT, av TEXT, cls TEXT DEFAULT '',
       plays INTEGER DEFAULT 0, correct INTEGER DEFAULT 0, overcome INTEGER DEFAULT 0,
       best_g8 INTEGER DEFAULT 0, best_g9 INTEGER DEFAULT 0, best_g11 INTEGER DEFAULT 0,
       PRIMARY KEY (pid, wk))`);
+    try { this.sql.exec("ALTER TABLE weekly ADD COLUMN best_g0 INTEGER DEFAULT 0"); } catch (e) {}
     // 一度だけ実行するリセット（RESET_TAG を変えてデプロイすると、ランキングが全部消える）
     this.sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
     const RESET_TAG = "2026-12-22";

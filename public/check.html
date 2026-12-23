@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{border-bottom:1px so
 <div id="list"></div>
 </main>
 <script type="module">
-import { LVS, W8, W9, W11, G11 } from "./qdata.js";
+import { LVS, W8, W9, W11, G11, HIRA } from "./qdata.js";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TY = {
   k2r: ["文字→読み", "この文字の読み方は？", "តើអក្សរនេះអានថាដូចម្តេច?"],
@@ -57,6 +57,7 @@ const one = (x, i) => { const q = x.q, t = TY[q.t];
 const L = id => LVS.find(l => l.id === id);
 const head = id => { const l = L(id); return `<h2 id="${id}">${esc(l.ja[0])}・${esc(l.ja[1])}<br><small style="font-size:15px">${esc(l.km[0])} · ${esc(l.km[1])}</small></h2>`; };
 document.getElementById("list").innerHTML =
+  head("g0") + `<p class="note">ひらがな46字から毎回10問（文字→読み5問・読み→文字5問）。単語は出ません。</p><p style="font-size:24px;letter-spacing:4px">${HIRA.map(h => esc(h.k)).join(" ")}</p>` +
   head("g8") + `<p class="note">ひらがな1字の問題5問（ひらがな46字から。形が似ている字を選択肢に混ぜる）＋この${W8.length}語から5問。</p>
     <table>${W8.map((w, i) => `<tr><td>${i + 1}</td><td>${esc(w.e || "")} ${esc(w.j)}</td><td>${esc(w.km)}</td></tr>`).join("")}</table>` +
   head("g9") + `<p class="note">この${W9.length}語から毎回10問（日本語→意味 と 意味→日本語）。間違いの選択肢は同じ種類の単語から選ばれます。</p>
